@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Absensi Pintar • Shift, Foto, Peta GPS & Waktu</title>
+  <title>Absensi Pintar • Nama, Shift, Foto, Peta GPS & Waktu</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -97,17 +97,22 @@
       padding: 20px;
     }
 
-    /* Shift Selector */
-    .shift-section {
+    /* Input Nama di Atas Sebelum Foto */
+    .top-input-group {
       margin-bottom: 16px;
     }
 
-    .shift-title {
+    .section-label {
       font-size: 12px;
       font-weight: 700;
       color: #334155;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       display: block;
+    }
+
+    /* Shift Selector */
+    .shift-section {
+      margin-bottom: 16px;
     }
 
     .shift-grid {
@@ -393,6 +398,7 @@
 
     input[type="text"].editable {
       background: #ffffff;
+      border-color: #cbd5e1;
     }
 
     input[type="text"].editable:focus {
@@ -523,7 +529,7 @@
   <div class="app-header">
     <div class="header-title">
       <h1>Absensi Kehadiran</h1>
-      <p>Verifikasi Shift, Foto & GPS</p>
+      <p>Verifikasi Nama, Shift, Foto & GPS</p>
     </div>
     <div class="live-clock-badge">
       <span class="live-clock-time" id="liveTime">--:--:--</span>
@@ -532,9 +538,18 @@
   </div>
 
   <div class="app-body">
+    <!-- Input Nama di Atas Sebelum Ambil Foto -->
+    <div class="top-input-group">
+      <label class="section-label" for="nama">1. Nama Lengkap (Tercetak di Foto):</label>
+      <div class="input-wrapper">
+        <span class="input-icon">👤</span>
+        <input type="text" id="nama" class="editable" placeholder="Ketik nama lengkap Anda dulu..." required>
+      </div>
+    </div>
+
     <!-- Pemilihan Shift -->
     <div class="shift-section">
-      <span class="shift-title">Pilih Shift Kerja:</span>
+      <span class="section-label">2. Pilih Shift Kerja:</span>
       <div class="shift-grid">
         <label class="shift-option">
           <input type="radio" name="shiftRadio" value="pagi" checked>
@@ -563,6 +578,7 @@
     </div>
 
     <!-- Camera Preview -->
+    <span class="section-label">3. Ambil Foto Bukti Kehadiran:</span>
     <div class="media-wrapper">
       <div id="camStatus">Menghubungkan ke kamera...</div>
       <button type="button" class="btn-floating-switch" id="btnSwitch" title="Ganti Kamera">
@@ -597,18 +613,10 @@
       </div>
     </div>
 
-    <div class="section-divider">Data Otomatis Absensi</div>
+    <div class="section-divider">Ringkasan Otomatis</div>
 
     <!-- Form -->
     <form id="absenForm">
-      <div class="form-group">
-        <label class="field-label" for="nama">Nama Lengkap</label>
-        <div class="input-wrapper">
-          <span class="input-icon">👤</span>
-          <input type="text" id="nama" class="editable" placeholder="Ketik nama lengkap Anda..." required>
-        </div>
-      </div>
-
       <div class="form-group">
         <label class="field-label" for="shiftTerpilih">Shift & Batas Jam Masuk</label>
         <div class="input-wrapper">
@@ -655,7 +663,7 @@
     </form>
 
     <div class="helper-note">
-      Buka menggunakan <b>Chrome / Safari</b> dan izinkan akses <b>Kamera & GPS</b> agar lokasi serta peta tercatat akurat.
+      Isi <b>Nama Lengkap</b> terlebih dahulu sebelum menekan tombol ambil foto agar nama langsung tercetak di dalam gambar.
     </div>
   </div>
 </div>
@@ -686,6 +694,7 @@
   const resultModal = document.getElementById('resultModal');
   const summaryContent = document.getElementById('summaryContent');
   const shiftTerpilihInput = document.getElementById('shiftTerpilih');
+  const namaInput = document.getElementById('nama');
 
   // Konfigurasi Batas Jam Masuk Tiap Shift
   const SHIFT_CONFIG = {
@@ -697,7 +706,9 @@
   let currentStream = null;
   let useFrontCamera = true;
   let sudahFoto = false;
-  let waktuFotoTerakhir = null;
+
+  // Simpan state terakhir agar watermark foto ikut terbarui jika nama/shift diubah setelah foto
+  let lastCaptureData = null;
 
   function getSelectedShift() {
     const selectedVal = document.querySelector('input[name="shiftRadio"]:checked').value;
@@ -713,20 +724,100 @@
     return "TIDAK TELAT";
   }
 
-  // Update form otomatis saat pilihan shift diganti
+  // Gambar ulang watermark di canvas jika nama atau shift diubah setelah foto diambil
+  function renderCanvasWatermark() {
+    if (!lastCaptureData) return;
+
+    const { sumberGambar, width, height, dateObj, waktuLengkap, koordinat, alamat, mapTileImg } = lastCaptureData;
+    const shift = getSelectedShift();
+    const namaUser = namaInput.value.trim() || "TANPA NAMA";
+    const statusText = evaluasiStatusTelat(dateObj, shift);
+
+    const inputStatus = document.getElementById('status');
+    inputStatus.value = statusText;
+    inputStatus.className = statusText === "TELAT" ? "status-telat" : "status-aman";
+    shiftTerpilihInput.value = `${shift.label} (Batas ${shift.teksJam})`;
+
+    const maxW = 1000;
+    const scale = width > maxW ? maxW / width : 1;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sumberGambar, 0, 0, canvas.width, canvas.height);
+
+    // Tinggi kotak watermark disesuaikan untuk 5 baris teks (Nama, Waktu, GPS, Alamat, Shift+Status)
+    const boxHeight = Math.max(148, canvas.height * 0.27);
+    const grad = ctx.createLinearGradient(0, canvas.height - boxHeight, 0, canvas.height);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.80)");
+    grad.addColorStop(1, "rgba(15, 23, 42, 0.94)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
+
+    ctx.fillStyle = "#3b82f6";
+    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, 3);
+
+    let textMaxWidth = canvas.width - 28;
+    if (mapTileImg) {
+      const mapSize = boxHeight - 20;
+      const mapX = canvas.width - mapSize - 10;
+      const mapY = canvas.height - boxHeight + 10;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.drawImage(mapTileImg, mapX, mapY, mapSize, mapSize);
+      ctx.strokeRect(mapX, mapY, mapSize, mapSize);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(mapX + mapSize / 2, mapY + mapSize / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      textMaxWidth = mapX - 20;
+    }
+
+    const fontSize = Math.max(13, Math.round(canvas.width * 0.024));
+    const nameFontSize = Math.round(fontSize * 1.12);
+    const marginX = 14;
+    const lineStep = fontSize + 7;
+
+    const line1Y = canvas.height - boxHeight + nameFontSize + 10;
+    const line2Y = line1Y + lineStep + 2;
+    const line3Y = line2Y + lineStep;
+    const line4Y = line3Y + lineStep;
+    const line5Y = line4Y + lineStep + 1;
+
+    // Baris 1: Nama Lengkap (Tebal & Menonjol)
+    ctx.font = `700 ${nameFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText(`👤 ${namaUser.toUpperCase()}`, marginX, line1Y, textMaxWidth);
+
+    // Baris 2-4: Waktu, GPS, Alamat
+    ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(`🕒 ${waktuLengkap}`, marginX, line2Y, textMaxWidth);
+    ctx.fillText(`🛰️ ${koordinat}`, marginX, line3Y, textMaxWidth);
+    ctx.fillText(`📍 ${alamat}`, marginX, line4Y, textMaxWidth);
+
+    // Baris 5: Shift & Status
+    ctx.fillStyle = statusText === "TELAT" ? "#fca5a5" : "#6ee7b7";
+    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillText(`SHIFT ${shift.label.toUpperCase()} (${shift.teksJam}) • ${statusText}`, marginX, line5Y, textMaxWidth);
+  }
+
+  // Update otomatis saat shift diganti atau nama diketik
   document.querySelectorAll('input[name="shiftRadio"]').forEach(radio => {
     radio.addEventListener('change', () => {
       const shift = getSelectedShift();
       shiftTerpilihInput.value = `${shift.label} (Batas ${shift.teksJam})`;
-
-      // Jika sudah terlanjur ambil foto, hitung ulang status telat sesuai shift baru
-      if (sudahFoto && waktuFotoTerakhir) {
-        const inputStatus = document.getElementById('status');
-        const statusBaru = evaluasiStatusTelat(waktuFotoTerakhir, shift);
-        inputStatus.value = statusBaru;
-        inputStatus.className = statusBaru === "TELAT" ? "status-telat" : "status-aman";
-      }
+      if (sudahFoto) renderCanvasWatermark();
     });
+  });
+
+  namaInput.addEventListener('input', () => {
+    if (sudahFoto) renderCanvasWatermark();
   });
 
   // Jam Real-Time di Header
@@ -839,22 +930,22 @@
             ambilNamaAlamat(lat, lon)
           ]);
 
-          cetakHasil(sumberGambar, width, height, `${latStr}, ${lonStr}`, alamatStr, mapTileImg);
+          selesaikanFoto(sumberGambar, width, height, `${latStr}, ${lonStr}`, alamatStr, mapTileImg);
         },
         () => {
-          cetakHasil(sumberGambar, width, height, "GPS Tidak Aktif / Ditolak", "-", null);
+          selesaikanFoto(sumberGambar, width, height, "GPS Tidak Aktif / Ditolak", "-", null);
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
     } else {
-      cetakHasil(sumberGambar, width, height, "GPS Tidak Didukung", "-", null);
+      selesaikanFoto(sumberGambar, width, height, "GPS Tidak Didukung", "-", null);
     }
   }
 
   btnCapture.addEventListener('click', () => {
     if (sudahFoto) {
       sudahFoto = false;
-      waktuFotoTerakhir = null;
+      lastCaptureData = null;
       video.style.display = "block";
       canvas.style.display = "none";
       btnDownload.style.display = "none";
@@ -870,6 +961,12 @@
       inputStatus.value = "";
       inputStatus.className = "";
       startCamera();
+      return;
+    }
+
+    if (!namaInput.value.trim()) {
+      alert("Silakan isi Nama Lengkap Anda terlebih dahulu di kolom paling atas agar tercetak di foto!");
+      namaInput.focus();
       return;
     }
 
@@ -898,10 +995,8 @@
     reader.readAsDataURL(file);
   });
 
-  function cetakHasil(sumberGambar, width, height, koordinat, alamat, mapTileImg) {
+  function selesaikanFoto(sumberGambar, width, height, koordinat, alamat, mapTileImg) {
     const now = new Date();
-    waktuFotoTerakhir = now;
-    const shift = getSelectedShift();
 
     const tanggalStr = now.toLocaleDateString('id-ID', {
       weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
@@ -911,78 +1006,22 @@
     });
     const waktuLengkap = `${tanggalStr} • ${jamStr}`;
 
-    const inputStatus = document.getElementById('status');
-    const statusText = evaluasiStatusTelat(now, shift);
-
-    if (statusText === "TELAT") {
-      inputStatus.className = "status-telat";
-    } else {
-      inputStatus.className = "status-aman";
-    }
-
-    shiftTerpilihInput.value = `${shift.label} (Batas ${shift.teksJam})`;
     document.getElementById('waktu').value = waktuLengkap;
     document.getElementById('gps').value = koordinat;
     document.getElementById('alamat').value = alamat;
-    inputStatus.value = statusText;
 
-    const maxW = 1000;
-    const scale = width > maxW ? maxW / width : 1;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
+    lastCaptureData = {
+      sumberGambar,
+      width,
+      height,
+      dateObj: now,
+      waktuLengkap,
+      koordinat,
+      alamat,
+      mapTileImg
+    };
 
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(sumberGambar, 0, 0, canvas.width, canvas.height);
-
-    // Watermark Overlay Modern di Bawah Foto
-    const boxHeight = Math.max(125, canvas.height * 0.23);
-    const grad = ctx.createLinearGradient(0, canvas.height - boxHeight, 0, canvas.height);
-    grad.addColorStop(0, "rgba(15, 23, 42, 0.78)");
-    grad.addColorStop(1, "rgba(15, 23, 42, 0.92)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
-
-    ctx.fillStyle = "#3b82f6";
-    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, 3);
-
-    let textMaxWidth = canvas.width - 28;
-    if (mapTileImg) {
-      const mapSize = boxHeight - 18;
-      const mapX = canvas.width - mapSize - 10;
-      const mapY = canvas.height - boxHeight + 10;
-
-      ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 2;
-      ctx.drawImage(mapTileImg, mapX, mapY, mapSize, mapSize);
-      ctx.strokeRect(mapX, mapY, mapSize, mapSize);
-
-      ctx.fillStyle = "#ef4444";
-      ctx.beginPath();
-      ctx.arc(mapX + mapSize / 2, mapY + mapSize / 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      textMaxWidth = mapX - 20;
-    }
-
-    const fontSize = Math.max(13, Math.round(canvas.width * 0.025));
-    ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillStyle = "#f8fafc";
-
-    const marginX = 14;
-    const line1Y = canvas.height - boxHeight + fontSize + 12;
-    const line2Y = line1Y + fontSize + 7;
-    const line3Y = line2Y + fontSize + 7;
-    const line4Y = line3Y + fontSize + 8;
-
-    ctx.fillText(`🕒 ${waktuLengkap}`, marginX, line1Y, textMaxWidth);
-    ctx.fillText(`🛰️ ${koordinat}`, marginX, line2Y, textMaxWidth);
-    ctx.fillText(`📍 ${alamat}`, marginX, line3Y, textMaxWidth);
-
-    ctx.fillStyle = statusText === "TELAT" ? "#fca5a5" : "#6ee7b7";
-    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillText(`SHIFT ${shift.label.toUpperCase()} (${shift.teksJam}) • ${statusText}`, marginX, line4Y, textMaxWidth);
+    renderCanvasWatermark();
 
     video.style.display = "none";
     canvas.style.display = "block";
@@ -996,7 +1035,7 @@
   }
 
   btnDownload.addEventListener('click', () => {
-    const nama = document.getElementById('nama').value.trim() || "absen";
+    const nama = namaInput.value.trim() || "absen";
     const shift = getSelectedShift().label.toLowerCase();
     const link = document.createElement('a');
     link.download = `absensi_${shift}_${nama.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
@@ -1015,7 +1054,7 @@
       return;
     }
 
-    const nama = document.getElementById('nama').value.trim();
+    const nama = namaInput.value.trim();
     const shiftInfo = shiftTerpilihInput.value;
     const waktu = document.getElementById('waktu').value;
     const gps = document.getElementById('gps').value;

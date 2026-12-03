@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Absensi Pintar • Foto, Peta GPS & Waktu</title>
+  <title>Absensi Pintar • Shift, Foto, Peta GPS & Waktu</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -95,6 +95,77 @@
 
     .app-body {
       padding: 20px;
+    }
+
+    /* Shift Selector */
+    .shift-section {
+      margin-bottom: 16px;
+    }
+
+    .shift-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .shift-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .shift-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .shift-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .shift-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .shift-time {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .shift-option input[type="radio"]:checked + .shift-card {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
+    }
+
+    .shift-option input[type="radio"]:checked + .shift-card .shift-name {
+      color: var(--primary);
+    }
+
+    .shift-option input[type="radio"]:checked + .shift-card .shift-time {
+      color: #1d4ed8;
     }
 
     /* Camera Viewport */
@@ -452,7 +523,7 @@
   <div class="app-header">
     <div class="header-title">
       <h1>Absensi Kehadiran</h1>
-      <p>Verifikasi Foto, Lokasi & Waktu</p>
+      <p>Verifikasi Shift, Foto & GPS</p>
     </div>
     <div class="live-clock-badge">
       <span class="live-clock-time" id="liveTime">--:--:--</span>
@@ -461,6 +532,36 @@
   </div>
 
   <div class="app-body">
+    <!-- Pemilihan Shift -->
+    <div class="shift-section">
+      <span class="shift-title">Pilih Shift Kerja:</span>
+      <div class="shift-grid">
+        <label class="shift-option">
+          <input type="radio" name="shiftRadio" value="pagi" checked>
+          <div class="shift-card">
+            <span class="shift-name">🌅 Pagi</span>
+            <span class="shift-time">07.30 WIB</span>
+          </div>
+        </label>
+
+        <label class="shift-option">
+          <input type="radio" name="shiftRadio" value="middel">
+          <div class="shift-card">
+            <span class="shift-name">☀️ Middel</span>
+            <span class="shift-time">14.00 WIB</span>
+          </div>
+        </label>
+
+        <label class="shift-option">
+          <input type="radio" name="shiftRadio" value="sore">
+          <div class="shift-card">
+            <span class="shift-name">🌆 Sore</span>
+            <span class="shift-time">15.30 WIB</span>
+          </div>
+        </label>
+      </div>
+    </div>
+
     <!-- Camera Preview -->
     <div class="media-wrapper">
       <div id="camStatus">Menghubungkan ke kamera...</div>
@@ -509,6 +610,14 @@
       </div>
 
       <div class="form-group">
+        <label class="field-label" for="shiftTerpilih">Shift & Batas Jam Masuk</label>
+        <div class="input-wrapper">
+          <span class="input-icon">⏰</span>
+          <input type="text" id="shiftTerpilih" readonly value="Pagi (Batas 07:30)">
+        </div>
+      </div>
+
+      <div class="form-group">
         <label class="field-label" for="waktu">Waktu Pengambilan Foto</label>
         <div class="input-wrapper">
           <span class="input-icon">🕒</span>
@@ -533,7 +642,7 @@
       </div>
 
       <div class="form-group">
-        <label class="field-label" for="status">Status Kehadiran (Batas Masuk 08:00)</label>
+        <label class="field-label" for="status">Status Kehadiran</label>
         <div class="input-wrapper">
           <span class="input-icon">📋</span>
           <input type="text" id="status" readonly placeholder="TELAT / TIDAK TELAT">
@@ -576,14 +685,49 @@
   const gmapsLink = document.getElementById('gmapsLink');
   const resultModal = document.getElementById('resultModal');
   const summaryContent = document.getElementById('summaryContent');
+  const shiftTerpilihInput = document.getElementById('shiftTerpilih');
 
-  // Pengaturan batas jam masuk (08:00)
-  const JAM_MASUK = 8;
-  const MENIT_MASUK = 0;
+  // Konfigurasi Batas Jam Masuk Tiap Shift
+  const SHIFT_CONFIG = {
+    pagi:   { label: "Pagi",   jam: 7,  menit: 30, teksJam: "07:30" },
+    middel: { label: "Middel", jam: 14, menit: 0,  teksJam: "14:00" },
+    sore:   { label: "Sore",   jam: 15, menit: 30, teksJam: "15:30" }
+  };
 
   let currentStream = null;
   let useFrontCamera = true;
   let sudahFoto = false;
+  let waktuFotoTerakhir = null;
+
+  function getSelectedShift() {
+    const selectedVal = document.querySelector('input[name="shiftRadio"]:checked').value;
+    return SHIFT_CONFIG[selectedVal];
+  }
+
+  function evaluasiStatusTelat(dateObj, shiftObj) {
+    const jam = dateObj.getHours();
+    const menit = dateObj.getMinutes();
+    if (jam > shiftObj.jam || (jam === shiftObj.jam && menit > shiftObj.menit)) {
+      return "TELAT";
+    }
+    return "TIDAK TELAT";
+  }
+
+  // Update form otomatis saat pilihan shift diganti
+  document.querySelectorAll('input[name="shiftRadio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const shift = getSelectedShift();
+      shiftTerpilihInput.value = `${shift.label} (Batas ${shift.teksJam})`;
+
+      // Jika sudah terlanjur ambil foto, hitung ulang status telat sesuai shift baru
+      if (sudahFoto && waktuFotoTerakhir) {
+        const inputStatus = document.getElementById('status');
+        const statusBaru = evaluasiStatusTelat(waktuFotoTerakhir, shift);
+        inputStatus.value = statusBaru;
+        inputStatus.className = statusBaru === "TELAT" ? "status-telat" : "status-aman";
+      }
+    });
+  });
 
   // Jam Real-Time di Header
   function updateLiveClock() {
@@ -710,6 +854,7 @@
   btnCapture.addEventListener('click', () => {
     if (sudahFoto) {
       sudahFoto = false;
+      waktuFotoTerakhir = null;
       video.style.display = "block";
       canvas.style.display = "none";
       btnDownload.style.display = "none";
@@ -755,6 +900,8 @@
 
   function cetakHasil(sumberGambar, width, height, koordinat, alamat, mapTileImg) {
     const now = new Date();
+    waktuFotoTerakhir = now;
+    const shift = getSelectedShift();
 
     const tanggalStr = now.toLocaleDateString('id-ID', {
       weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
@@ -764,19 +911,16 @@
     });
     const waktuLengkap = `${tanggalStr} • ${jamStr}`;
 
-    const jam = now.getHours();
-    const menit = now.getMinutes();
     const inputStatus = document.getElementById('status');
-    let statusText = "TIDAK TELAT";
+    const statusText = evaluasiStatusTelat(now, shift);
 
-    if (jam > JAM_MASUK || (jam === JAM_MASUK && menit > MENIT_MASUK)) {
-      statusText = "TELAT";
+    if (statusText === "TELAT") {
       inputStatus.className = "status-telat";
     } else {
-      statusText = "TIDAK TELAT";
       inputStatus.className = "status-aman";
     }
 
+    shiftTerpilihInput.value = `${shift.label} (Batas ${shift.teksJam})`;
     document.getElementById('waktu').value = waktuLengkap;
     document.getElementById('gps').value = koordinat;
     document.getElementById('alamat').value = alamat;
@@ -791,14 +935,13 @@
     ctx.drawImage(sumberGambar, 0, 0, canvas.width, canvas.height);
 
     // Watermark Overlay Modern di Bawah Foto
-    const boxHeight = Math.max(120, canvas.height * 0.22);
+    const boxHeight = Math.max(125, canvas.height * 0.23);
     const grad = ctx.createLinearGradient(0, canvas.height - boxHeight, 0, canvas.height);
     grad.addColorStop(0, "rgba(15, 23, 42, 0.78)");
     grad.addColorStop(1, "rgba(15, 23, 42, 0.92)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
 
-    // Garis aksen biru di atas kotak watermark
     ctx.fillStyle = "#3b82f6";
     ctx.fillRect(0, canvas.height - boxHeight, canvas.width, 3);
 
@@ -839,7 +982,7 @@
 
     ctx.fillStyle = statusText === "TELAT" ? "#fca5a5" : "#6ee7b7";
     ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillText(`STATUS: ${statusText}`, marginX, line4Y, textMaxWidth);
+    ctx.fillText(`SHIFT ${shift.label.toUpperCase()} (${shift.teksJam}) • ${statusText}`, marginX, line4Y, textMaxWidth);
 
     video.style.display = "none";
     canvas.style.display = "block";
@@ -854,8 +997,9 @@
 
   btnDownload.addEventListener('click', () => {
     const nama = document.getElementById('nama').value.trim() || "absen";
+    const shift = getSelectedShift().label.toLowerCase();
     const link = document.createElement('a');
-    link.download = `absensi_${nama.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
+    link.download = `absensi_${shift}_${nama.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
     link.href = canvas.toDataURL('image/jpeg', 0.88);
     link.click();
   });
@@ -872,6 +1016,7 @@
     }
 
     const nama = document.getElementById('nama').value.trim();
+    const shiftInfo = shiftTerpilihInput.value;
     const waktu = document.getElementById('waktu').value;
     const gps = document.getElementById('gps').value;
     const alamat = document.getElementById('alamat').value;
@@ -880,6 +1025,7 @@
 
     summaryContent.innerHTML = `
       <div class="summary-row"><span class="summary-label">Nama</span><span class="summary-val">${nama}</span></div>
+      <div class="summary-row"><span class="summary-label">Shift</span><span class="summary-val">${shiftInfo}</span></div>
       <div class="summary-row"><span class="summary-label">Waktu</span><span class="summary-val">${waktu}</span></div>
       <div class="summary-row"><span class="summary-label">GPS</span><span class="summary-val">${gps}</span></div>
       <div class="summary-row"><span class="summary-label">Lokasi</span><span class="summary-val">${alamat}</span></div>

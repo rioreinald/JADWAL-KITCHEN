@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Foto + GPS & Waktu</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #f0f2f5;
+      color: #1c1e21;
+    }
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    h2 {
+      margin-top: 0;
+      margin-bottom: 16px;
+      text-align: center;
+      font-size: 20px;
+    }
+    .media-box {
+      position: relative;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 12px;
+    }
+    video, canvas {
+      width: 100%;
+      display: block;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 12px;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    button:active { opacity: 0.8; }
+    .btn-capture { background: #0d6efd; color: #ffffff; }
+    .btn-retake { background: #6c757d; color: #ffffff; }
+    .btn-submit { background: #198754; color: #ffffff; margin-top: 6px; }
+    .btn-download { background: #0dcaf0; color: #000000; display: none; }
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+      font-weight: 600;
+      color: #495057;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #e9ecef;
+      color: #212529;
+    }
+    input.editable {
+      background: #ffffff;
+    }
+    .status-telat {
+      color: #dc3545 !important;
+      font-weight: 700;
+      background: #f8d7da !important;
+      border-color: #f5c2c7 !important;
+    }
+    .status-aman {
+      color: #198754 !important;
+      font-weight: 700;
+      background: #d1e7dd !important;
+      border-color: #badbcc !important;
+    }
+    .note {
+      font-size: 12px;
+      color: #6c757d;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Absensi Foto, GPS & Waktu</h2>
+
+  <div class="media-box">
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+  </div>
+
+  <button type="button" class="btn-capture" id="btnCapture">📸 Ambil Foto & Cek Lokasi</button>
+  <button type="button" class="btn-download" id="btnDownload">⬇️ Unduh Foto Bukti Absen</button>
+
+  <form id="absenForm">
+    <div class="form-group">
+      <label for="nama">Nama Lengkap:</label>
+      <input type="text" id="nama" class="editable" placeholder="Masukkan nama Anda..." required>
+    </div>
+
+    <div class="form-group">
+      <label for="waktu">Tanggal & Waktu:</label>
+      <input type="text" id="waktu" readonly placeholder="Otomatis terisi saat foto diambil">
+    </div>
+
+    <div class="form-group">
+      <label for="gps">Koordinat GPS:</label>
+      <input type="text" id="gps" readonly placeholder="Otomatis terisi saat foto diambil">
+    </div>
+
+    <div class="form-group">
+      <label for="status">Status Kehadiran (Batas 08:00):</label>
+      <input type="text" id="status" readonly placeholder="Telat / Tidak Telat">
+    </div>
+
+    <button type="submit" class="btn-submit">✅ Kirim Absensi</button>
+  </form>
+
+  <div class="note">Pastikan izin Kamera & Lokasi (GPS) aktif di browser.</div>
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const btnCapture = document.getElementById('btnCapture');
+  const btnDownload = document.getElementById('btnDownload');
+
+  // Pengaturan batas jam masuk (Format 24 jam: 08:00)
+  const JAM_MASUK = 8;
+  const MENIT_MASUK = 0;
+
+  let sudahFoto = false;
+
+  // Nyalakan kamera depan
+  async function startCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false
+      });
+      video.srcObject = stream;
+    } catch (err) {
+      alert("Gagal mengakses kamera. Pastikan izin kamera diizinkan dan dibuka melalui HTTPS (GitHub Pages).");
+    }
+  }
+
+  startCamera();
+
+  btnCapture.addEventListener('click', () => {
+    if (sudahFoto) {
+      // Reset untuk foto ulang
+      sudahFoto = false;
+      video.style.display = "block";
+      canvas.style.display = "none";
+      btnDownload.style.display = "none";
+      btnCapture.innerText = "📸 Ambil Foto & Cek Lokasi";
+      btnCapture.className = "btn-capture";
+      document.getElementById('waktu').value = "";
+      document.getElementById('gps').value = "";
+      const inputStatus = document.getElementById('status');
+      inputStatus.value = "";
+      inputStatus.className = "";
+      return;
+    }
+
+    btnCapture.innerText = "⏳ Mengambil titik GPS...";
+    btnCapture.disabled = true;
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lon = pos.coords.longitude.toFixed(6);
+          ambilFoto(`${lat}, ${lon}`);
+        },
+        (err) => {
+          alert("GPS gagal diakses atau tidak aktif. Data tetap dicatat tanpa koordinat.");
+          ambilFoto("GPS Tidak Aktif");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    } else {
+      ambilFoto("Browser tidak mendukung GPS");
+    }
+  });
+
+  function ambilFoto(koordinat) {
+    const now = new Date();
+
+    const tanggalStr = now.toLocaleDateString('id-ID', {
+      weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+    });
+    const jamStr = now.toLocaleTimeString('id-ID', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    const waktuLengkap = `${tanggalStr} | ${jamStr}`;
+
+    // Cek keterlambatan
+    const jam = now.getHours();
+    const menit = now.getMinutes();
+    const inputStatus = document.getElementById('status');
+    let statusText = "TIDAK TELAT";
+
+    if (jam > JAM_MASUK || (jam === JAM_MASUK && menit > MENIT_MASUK)) {
+      statusText = "TELAT";
+      inputStatus.className = "status-telat";
+    } else {
+      statusText = "TIDAK TELAT";
+      inputStatus.className = "status-aman";
+    }
+
+    // Isi form otomatis
+    document.getElementById('waktu').value = waktuLengkap;
+    document.getElementById('gps').value = koordinat;
+    inputStatus.value = statusText;
+
+    // Gambar video ke canvas
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    // Tambah latar gelap transparan di bagian bawah foto
+    const boxHeight = Math.max(90, canvas.height * 0.18);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
+
+    // Cetak teks info ke dalam gambar
+    const fontSize = Math.max(14, Math.round(canvas.width * 0.028));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.fillStyle = "#ffffff";
+
+    const marginX = 14;
+    const line1Y = canvas.height - boxHeight + fontSize + 8;
+    const line2Y = line1Y + fontSize + 8;
+    const line3Y = line2Y + fontSize + 8;
+
+    ctx.fillText(`Waktu : ${waktuLengkap}`, marginX, line1Y);
+    ctx.fillText(`GPS   : ${koordinat}`, marginX, line2Y);
+
+    ctx.fillStyle = statusText === "TELAT" ? "#ff6b6b" : "#51cf66";
+    ctx.fillText(`Status: ${statusText}`, marginX, line3Y);
+
+    // Tampilkan hasil foto
+    video.style.display = "none";
+    canvas.style.display = "block";
+    btnDownload.style.display = "block";
+    btnCapture.disabled = false;
+    btnCapture.innerText = "🔄 Foto Ulang";
+    btnCapture.className = "btn-retake";
+    sudahFoto = true;
+  }
+
+  // Tombol unduh foto bukti
+  btnDownload.addEventListener('click', () => {
+    const nama = document.getElementById('nama').value.trim() || "absen";
+    const link = document.createElement('a');
+    link.download = `absensi_${nama.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
+    link.href = canvas.toDataURL('image/jpeg', 0.85);
+    link.click();
+  });
+
+  // Submit form
+  document.getElementById('absenForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!sudahFoto) {
+      alert("Silakan ambil foto terlebih dahulu sebelum mengirim absensi!");
+      return;
+    }
+
+    const payload = {
+      nama: document.getElementById('nama').value.trim(),
+      waktu: document.getElementById('waktu').value,
+      gps: document.getElementById('gps').value,
+      status: document.getElementById('status').value
+    };
+
+    alert(
+      `Absensi Berhasil Dicatat!\n\n` +
+      `Nama   : ${payload.nama}\n` +
+      `Waktu  : ${payload.waktu}\n` +
+      `GPS    : ${payload.gps}\n` +
+      `Status : ${payload.status}`
+    );
+  });
+</script>
+
+</body>
+</html>

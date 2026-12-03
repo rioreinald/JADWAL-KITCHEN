@@ -2,191 +2,563 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Absensi Foto + Peta GPS & Waktu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Absensi Pintar • Foto, Peta GPS & Waktu</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary: #475569;
+      --accent: #f97316;
+      --success: #10b981;
+      --danger: #ef4444;
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --input-readonly: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      max-width: 480px;
-      margin: 0 auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
       padding: 16px;
-      background: #f0f2f5;
-      color: #1c1e21;
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
-    .card {
-      background: #ffffff;
-      padding: 20px;
+
+    .app-container {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    /* Header Section */
+    .app-header {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #ffffff;
+      padding: 20px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header-title p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .live-clock-badge {
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      padding: 8px 12px;
       border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      text-align: right;
+      border: 1px solid rgba(255, 255, 255, 0.25);
     }
-    h2 {
-      margin-top: 0;
-      margin-bottom: 14px;
-      text-align: center;
-      font-size: 20px;
+
+    .live-clock-time {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: block;
     }
-    .media-box {
+
+    .live-clock-date {
+      font-size: 10px;
+      opacity: 0.9;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .app-body {
+      padding: 20px;
+    }
+
+    /* Camera Viewport */
+    .media-wrapper {
       position: relative;
       width: 100%;
-      min-height: 240px;
-      border-radius: 8px;
+      min-height: 270px;
+      border-radius: 16px;
       overflow: hidden;
-      background: #111;
-      margin-bottom: 12px;
+      background: #0f172a;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
+
     video, canvas {
       width: 100%;
       display: block;
+      border-radius: 16px;
     }
+
     #camStatus {
-      color: #fff;
+      color: #e2e8f0;
       font-size: 13px;
       text-align: center;
-      padding: 16px;
+      padding: 20px;
       position: absolute;
+      line-height: 1.5;
+      z-index: 2;
     }
-    button, .btn-file {
-      display: block;
-      width: 100%;
-      padding: 12px;
-      font-size: 15px;
-      border: none;
-      border-radius: 8px;
+
+    .btn-floating-switch {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
-      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: auto;
+      margin: 0;
+      transition: transform 0.15s ease, background 0.2s;
+    }
+
+    .btn-floating-switch:active {
+      transform: scale(0.95);
+    }
+
+    /* Action Buttons */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 14px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
+      transition: all 0.2s ease;
     }
-    .btn-capture { background: #0d6efd; color: #ffffff; }
-    .btn-switch { background: #6f42c1; color: #ffffff; font-size: 13px; padding: 9px; }
-    .btn-file { background: #fd7e14; color: #ffffff; font-size: 14px; }
-    .btn-retake { background: #6c757d; color: #ffffff; }
-    .btn-submit { background: #198754; color: #ffffff; margin-top: 6px; }
-    .btn-download { background: #0dcaf0; color: #000000; display: none; }
-    .map-container {
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      font-size: 15px;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-outline-orange {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      font-size: 13px;
+      padding: 10px 14px;
+    }
+
+    .btn-info {
+      background: #ecfeff;
+      color: #0e7490;
+      border: 1px solid #a5f3fc;
       display: none;
-      margin-bottom: 12px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid #ced4da;
     }
-    .map-container iframe {
+
+    .btn-submit {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      font-size: 15px;
+      margin-top: 8px;
+    }
+
+    /* Interactive Map Box */
+    .map-card {
+      display: none;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .map-card iframe {
       width: 100%;
-      height: 180px;
+      height: 170px;
       border: 0;
       display: block;
     }
-    .map-link {
-      display: block;
-      text-align: center;
-      background: #e9ecef;
-      padding: 6px;
+
+    .map-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+      padding: 10px 14px;
       font-size: 12px;
-      color: #0d6efd;
+      border-top: 1px solid var(--border);
+    }
+
+    .map-footer span {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .map-footer a {
+      color: var(--primary);
       text-decoration: none;
       font-weight: 600;
     }
-    .form-group { margin-bottom: 12px; }
+
+    /* Form Styling */
+    .section-divider {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin: 18px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
     label.field-label {
       display: block;
-      font-size: 13px;
-      margin-bottom: 4px;
+      font-size: 12px;
+      margin-bottom: 6px;
       font-weight: 600;
-      color: #495057;
+      color: #334155;
     }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      font-size: 15px;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+
     input[type="text"] {
       width: 100%;
-      padding: 10px;
-      border: 1px solid #ced4da;
-      border-radius: 6px;
+      padding: 11px 12px 11px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
       font-size: 14px;
-      background: #e9ecef;
-      color: #212529;
+      background: var(--input-readonly);
+      color: var(--text-main);
+      font-weight: 500;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
+
     input[type="text"].editable {
       background: #ffffff;
     }
+
+    input[type="text"].editable:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Status Pill Styling */
     .status-telat {
-      color: #dc3545 !important;
-      font-weight: 700;
-      background: #f8d7da !important;
-      border-color: #f5c2c7 !important;
+      color: #b91c1c !important;
+      font-weight: 700 !important;
+      background: #fef2f2 !important;
+      border-color: #fecaca !important;
     }
+
     .status-aman {
-      color: #198754 !important;
-      font-weight: 700;
-      background: #d1e7dd !important;
-      border-color: #badbcc !important;
+      color: #047857 !important;
+      font-weight: 700 !important;
+      background: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
     }
-    .note {
-      font-size: 12px;
-      color: #6c757d;
+
+    .helper-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
       text-align: center;
-      margin-top: 8px;
-      line-height: 1.4;
+      margin-top: 14px;
+      line-height: 1.5;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    /* Modal Result */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.25);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #d1fae5;
+      color: #059669;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      font-size: 12.5px;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed #e2e8f0;
+      padding: 4px 0;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-label {
+      color: var(--text-muted);
+    }
+
+    .summary-val {
+      font-weight: 600;
+      color: var(--text-main);
+      text-align: right;
+      max-width: 62%;
     }
   </style>
 </head>
 <body>
 
-<div class="card">
-  <h2>Absensi Foto, Peta GPS & Waktu</h2>
-
-  <div class="media-box">
-    <div id="camStatus">Menghubungkan ke kamera...</div>
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas" style="display:none;"></canvas>
+<div class="app-container">
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-title">
+      <h1>Absensi Kehadiran</h1>
+      <p>Verifikasi Foto, Lokasi & Waktu</p>
+    </div>
+    <div class="live-clock-badge">
+      <span class="live-clock-time" id="liveTime">--:--:--</span>
+      <span class="live-clock-date" id="liveDate">Memuat...</span>
+    </div>
   </div>
 
-  <button type="button" class="btn-capture" id="btnCapture">📸 Ambil Foto & Cek Lokasi</button>
-  <button type="button" class="btn-switch" id="btnSwitch">🔄 Ganti Kamera (Depan / Belakang)</button>
+  <div class="app-body">
+    <!-- Camera Preview -->
+    <div class="media-wrapper">
+      <div id="camStatus">Menghubungkan ke kamera...</div>
+      <button type="button" class="btn-floating-switch" id="btnSwitch" title="Ganti Kamera">
+        🔄 Putar Kamera
+      </button>
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
 
-  <label class="btn-file" for="nativeCamInput">📱 Buka Kamera HP (Alternatif)</label>
-  <input type="file" id="nativeCamInput" accept="image/*" capture="user" style="display:none;">
+    <!-- Action Buttons -->
+    <div class="action-grid">
+      <button type="button" class="btn btn-primary" id="btnCapture">
+        📸 Ambil Foto & Cek Lokasi
+      </button>
 
-  <button type="button" class="btn-download" id="btnDownload">⬇️ Unduh Foto Bukti Absen</button>
+      <label class="btn btn-outline-orange" for="nativeCamInput" id="lblNativeCam">
+        📱 Gunakan Kamera Bawaan HP (Alternatif)
+      </label>
+      <input type="file" id="nativeCamInput" accept="image/*" capture="user" style="display:none;">
 
-  <div class="map-container" id="mapContainer">
-    <iframe id="mapFrame" loading="lazy"></iframe>
-    <a id="gmapsLink" class="map-link" href="#" target="_blank" rel="noopener">📍 Buka Titik Lokasi di Google Maps</a>
+      <button type="button" class="btn btn-info" id="btnDownload">
+        ⬇️ Simpan Foto Bukti ke Galeri
+      </button>
+    </div>
+
+    <!-- Map Preview Card -->
+    <div class="map-card" id="mapContainer">
+      <iframe id="mapFrame" loading="lazy"></iframe>
+      <div class="map-footer">
+        <span>📍 Titik GPS Terkunci</span>
+        <a id="gmapsLink" href="#" target="_blank" rel="noopener">Buka Google Maps ↗</a>
+      </div>
+    </div>
+
+    <div class="section-divider">Data Otomatis Absensi</div>
+
+    <!-- Form -->
+    <form id="absenForm">
+      <div class="form-group">
+        <label class="field-label" for="nama">Nama Lengkap</label>
+        <div class="input-wrapper">
+          <span class="input-icon">👤</span>
+          <input type="text" id="nama" class="editable" placeholder="Ketik nama lengkap Anda..." required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="waktu">Waktu Pengambilan Foto</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🕒</span>
+          <input type="text" id="waktu" readonly placeholder="Terisi otomatis setelah foto">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="gps">Koordinat GPS</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🛰️</span>
+          <input type="text" id="gps" readonly placeholder="Terisi otomatis setelah foto">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="alamat">Lokasi / Alamat Terdeteksi</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🗺️</span>
+          <input type="text" id="alamat" readonly placeholder="Terisi otomatis setelah foto">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="status">Status Kehadiran (Batas Masuk 08:00)</label>
+        <div class="input-wrapper">
+          <span class="input-icon">📋</span>
+          <input type="text" id="status" readonly placeholder="TELAT / TIDAK TELAT">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-submit">
+        ✅ Kirim Laporan Absensi
+      </button>
+    </form>
+
+    <div class="helper-note">
+      Buka menggunakan <b>Chrome / Safari</b> dan izinkan akses <b>Kamera & GPS</b> agar lokasi serta peta tercatat akurat.
+    </div>
   </div>
+</div>
 
-  <form id="absenForm">
-    <div class="form-group">
-      <label class="field-label" for="nama">Nama Lengkap:</label>
-      <input type="text" id="nama" class="editable" placeholder="Masukkan nama Anda..." required>
-    </div>
-
-    <div class="form-group">
-      <label class="field-label" for="waktu">Tanggal & Waktu:</label>
-      <input type="text" id="waktu" readonly placeholder="Otomatis terisi saat foto diambil">
-    </div>
-
-    <div class="form-group">
-      <label class="field-label" for="gps">Koordinat GPS:</label>
-      <input type="text" id="gps" readonly placeholder="Otomatis terisi saat foto diambil">
-    </div>
-
-    <div class="form-group">
-      <label class="field-label" for="alamat">Perkiraan Lokasi / Alamat:</label>
-      <input type="text" id="alamat" readonly placeholder="Otomatis terisi saat foto diambil">
-    </div>
-
-    <div class="form-group">
-      <label class="field-label" for="status">Status Kehadiran (Batas 08:00):</label>
-      <input type="text" id="status" readonly placeholder="Telat / Tidak Telat">
-    </div>
-
-    <button type="submit" class="btn-submit">✅ Kirim Absensi</button>
-  </form>
-
-  <div class="note">
-    Pastikan buka link di browser Chrome/Safari dan izinkan akses Kamera serta Lokasi (GPS).
+<!-- Modal Konfirmasi -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-card">
+    <div class="modal-icon">✓</div>
+    <h3 class="modal-title">Absensi Tercatat!</h3>
+    <p class="modal-desc">Data kehadiran beserta bukti foto & GPS berhasil direkam.</p>
+    <div class="summary-box" id="summaryContent"></div>
+    <button type="button" class="btn btn-primary" onclick="tutupModal()">Selesai</button>
   </div>
 </div>
 
@@ -197,17 +569,34 @@
   const btnCapture = document.getElementById('btnCapture');
   const btnSwitch = document.getElementById('btnSwitch');
   const btnDownload = document.getElementById('btnDownload');
+  const lblNativeCam = document.getElementById('lblNativeCam');
   const nativeCamInput = document.getElementById('nativeCamInput');
   const mapContainer = document.getElementById('mapContainer');
   const mapFrame = document.getElementById('mapFrame');
   const gmapsLink = document.getElementById('gmapsLink');
+  const resultModal = document.getElementById('resultModal');
+  const summaryContent = document.getElementById('summaryContent');
 
+  // Pengaturan batas jam masuk (08:00)
   const JAM_MASUK = 8;
   const MENIT_MASUK = 0;
 
   let currentStream = null;
   let useFrontCamera = true;
   let sudahFoto = false;
+
+  // Jam Real-Time di Header
+  function updateLiveClock() {
+    const now = new Date();
+    document.getElementById('liveTime').innerText = now.toLocaleTimeString('id-ID', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    document.getElementById('liveDate').innerText = now.toLocaleDateString('id-ID', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+    });
+  }
+  setInterval(updateLiveClock, 1000);
+  updateLiveClock();
 
   function stopCamera() {
     if (currentStream) {
@@ -222,7 +611,7 @@
     camStatus.innerText = "Menghubungkan ke kamera...";
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      camStatus.innerHTML = "Browser tidak mendukung kamera langsung.<br>Gunakan tombol oranye <b>Buka Kamera HP</b> di bawah.";
+      camStatus.innerHTML = "Browser tidak mendukung kamera langsung.<br>Silakan klik tombol oranye <b>Gunakan Kamera Bawaan HP</b>.";
       return;
     }
 
@@ -243,7 +632,7 @@
       }
     }
 
-    camStatus.innerHTML = "Kamera tidak dapat diakses.<br>1. Izinkan akses Kamera di pengaturan situs browser.<br>2. Atau klik tombol oranye <b>Buka Kamera HP</b>.";
+    camStatus.innerHTML = "Kamera browser diblokir.<br>Izinkan kamera di ikon gembok browser atau klik tombol oranye <b>Gunakan Kamera Bawaan HP</b>.";
   }
 
   startCamera();
@@ -284,7 +673,7 @@
   }
 
   function ambilGPSDanProses(sumberGambar, width, height) {
-    btnCapture.innerText = "⏳ Mengambil titik GPS & Peta...";
+    btnCapture.innerText = "⏳ Mengunci Lokasi GPS & Peta...";
     btnCapture.disabled = true;
 
     if ("geolocation" in navigator) {
@@ -325,9 +714,10 @@
       canvas.style.display = "none";
       btnDownload.style.display = "none";
       mapContainer.style.display = "none";
-      btnSwitch.style.display = "block";
+      btnSwitch.style.display = "flex";
+      lblNativeCam.style.display = "flex";
       btnCapture.innerText = "📸 Ambil Foto & Cek Lokasi";
-      btnCapture.className = "btn-capture";
+      btnCapture.className = "btn btn-primary";
       document.getElementById('waktu').value = "";
       document.getElementById('gps').value = "";
       document.getElementById('alamat').value = "";
@@ -339,7 +729,7 @@
     }
 
     if (!currentStream || video.videoWidth === 0) {
-      alert("Kamera belum siap. Silakan izinkan akses kamera atau gunakan tombol oranye 'Buka Kamera HP'.");
+      alert("Kamera belum aktif. Izinkan kamera di browser atau gunakan tombol oranye 'Gunakan Kamera Bawaan HP'.");
       return;
     }
 
@@ -372,7 +762,7 @@
     const jamStr = now.toLocaleTimeString('id-ID', {
       hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
-    const waktuLengkap = `${tanggalStr} | ${jamStr}`;
+    const waktuLengkap = `${tanggalStr} • ${jamStr}`;
 
     const jam = now.getHours();
     const menit = now.getMinutes();
@@ -400,23 +790,31 @@
     const ctx = canvas.getContext('2d');
     ctx.drawImage(sumberGambar, 0, 0, canvas.width, canvas.height);
 
-    const boxHeight = Math.max(115, canvas.height * 0.22);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    // Watermark Overlay Modern di Bawah Foto
+    const boxHeight = Math.max(120, canvas.height * 0.22);
+    const grad = ctx.createLinearGradient(0, canvas.height - boxHeight, 0, canvas.height);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.78)");
+    grad.addColorStop(1, "rgba(15, 23, 42, 0.92)");
+    ctx.fillStyle = grad;
     ctx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
+
+    // Garis aksen biru di atas kotak watermark
+    ctx.fillStyle = "#3b82f6";
+    ctx.fillRect(0, canvas.height - boxHeight, canvas.width, 3);
 
     let textMaxWidth = canvas.width - 28;
     if (mapTileImg) {
-      const mapSize = boxHeight - 16;
+      const mapSize = boxHeight - 18;
       const mapX = canvas.width - mapSize - 10;
-      const mapY = canvas.height - boxHeight + 8;
+      const mapY = canvas.height - boxHeight + 10;
 
       ctx.save();
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
       ctx.lineWidth = 2;
       ctx.drawImage(mapTileImg, mapX, mapY, mapSize, mapSize);
       ctx.strokeRect(mapX, mapY, mapSize, mapSize);
 
-      ctx.fillStyle = "#ff0000";
+      ctx.fillStyle = "#ef4444";
       ctx.beginPath();
       ctx.arc(mapX + mapSize / 2, mapY + mapSize / 2, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -425,30 +823,32 @@
       textMaxWidth = mapX - 20;
     }
 
-    const fontSize = Math.max(13, Math.round(canvas.width * 0.026));
-    ctx.font = `bold ${fontSize}px sans-serif`;
-    ctx.fillStyle = "#ffffff";
+    const fontSize = Math.max(13, Math.round(canvas.width * 0.025));
+    ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillStyle = "#f8fafc";
 
     const marginX = 14;
-    const line1Y = canvas.height - boxHeight + fontSize + 10;
+    const line1Y = canvas.height - boxHeight + fontSize + 12;
     const line2Y = line1Y + fontSize + 7;
     const line3Y = line2Y + fontSize + 7;
-    const line4Y = line3Y + fontSize + 7;
+    const line4Y = line3Y + fontSize + 8;
 
-    ctx.fillText(`Waktu : ${waktuLengkap}`, marginX, line1Y, textMaxWidth);
-    ctx.fillText(`GPS   : ${koordinat}`, marginX, line2Y, textMaxWidth);
-    ctx.fillText(`Lokasi: ${alamat}`, marginX, line3Y, textMaxWidth);
+    ctx.fillText(`🕒 ${waktuLengkap}`, marginX, line1Y, textMaxWidth);
+    ctx.fillText(`🛰️ ${koordinat}`, marginX, line2Y, textMaxWidth);
+    ctx.fillText(`📍 ${alamat}`, marginX, line3Y, textMaxWidth);
 
-    ctx.fillStyle = statusText === "TELAT" ? "#ff6b6b" : "#51cf66";
-    ctx.fillText(`Status: ${statusText}`, marginX, line4Y, textMaxWidth);
+    ctx.fillStyle = statusText === "TELAT" ? "#fca5a5" : "#6ee7b7";
+    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillText(`STATUS: ${statusText}`, marginX, line4Y, textMaxWidth);
 
     video.style.display = "none";
     canvas.style.display = "block";
     btnSwitch.style.display = "none";
-    btnDownload.style.display = "block";
+    lblNativeCam.style.display = "none";
+    btnDownload.style.display = "flex";
     btnCapture.disabled = false;
     btnCapture.innerText = "🔄 Foto Ulang";
-    btnCapture.className = "btn-retake";
+    btnCapture.className = "btn btn-secondary";
     sudahFoto = true;
   }
 
@@ -456,33 +856,37 @@
     const nama = document.getElementById('nama').value.trim() || "absen";
     const link = document.createElement('a');
     link.download = `absensi_${nama.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
-    link.href = canvas.toDataURL('image/jpeg', 0.85);
+    link.href = canvas.toDataURL('image/jpeg', 0.88);
     link.click();
   });
+
+  function tutupModal() {
+    resultModal.style.display = "none";
+  }
 
   document.getElementById('absenForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!sudahFoto) {
-      alert("Silakan ambil foto terlebih dahulu sebelum mengirim absensi!");
+      alert("Silakan ambil foto terlebih dahulu sebelum mengirim laporan absensi!");
       return;
     }
 
-    const payload = {
-      nama: document.getElementById('nama').value.trim(),
-      waktu: document.getElementById('waktu').value,
-      gps: document.getElementById('gps').value,
-      alamat: document.getElementById('alamat').value,
-      status: document.getElementById('status').value
-    };
+    const nama = document.getElementById('nama').value.trim();
+    const waktu = document.getElementById('waktu').value;
+    const gps = document.getElementById('gps').value;
+    const alamat = document.getElementById('alamat').value;
+    const status = document.getElementById('status').value;
+    const statusColor = status === "TELAT" ? "#dc2626" : "#059669";
 
-    alert(
-      `Absensi Berhasil Dicatat!\n\n` +
-      `Nama   : ${payload.nama}\n` +
-      `Waktu  : ${payload.waktu}\n` +
-      `GPS    : ${payload.gps}\n` +
-      `Lokasi : ${payload.alamat}\n` +
-      `Status : ${payload.status}`
-    );
+    summaryContent.innerHTML = `
+      <div class="summary-row"><span class="summary-label">Nama</span><span class="summary-val">${nama}</span></div>
+      <div class="summary-row"><span class="summary-label">Waktu</span><span class="summary-val">${waktu}</span></div>
+      <div class="summary-row"><span class="summary-label">GPS</span><span class="summary-val">${gps}</span></div>
+      <div class="summary-row"><span class="summary-label">Lokasi</span><span class="summary-val">${alamat}</span></div>
+      <div class="summary-row"><span class="summary-label">Status</span><span class="summary-val" style="color:${statusColor};">${status}</span></div>
+    `;
+
+    resultModal.style.display = "flex";
   });
 </script>
 

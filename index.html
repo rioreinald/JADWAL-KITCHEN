@@ -4,34 +4,41 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Jadwal Shift Operasional - Realtime</title>
+  <title>Jadwal Shift Mingguan - Realtime</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Sticky kolom nama saat tabel digeser horizontal di HP */
+    .sticky-col-name {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: inherit;
+    }
   </style>
 </head>
 <body class="text-slate-800 pb-24">
 
   <!-- HEADER -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold tracking-tight">Jadwal Shift</h1>
+          <h1 class="text-lg font-bold tracking-tight">Jadwal Shift Mingguan</h1>
           <span id="realtime-indicator" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE
           </span>
         </div>
-        <p class="text-xs text-slate-400">Bar & Server • Kitchen</p>
+        <p class="text-xs text-slate-400">Bar & Server • Kitchen (7 Hari)</p>
       </div>
 
       <!-- Tombol Mode Admin -->
@@ -43,69 +50,100 @@
   </header>
 
   <!-- KONTEN UTAMA -->
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
 
-    <!-- FILTER TANGGAL & DIVISI -->
-    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pilih Tanggal</label>
-        <button onclick="setToday()" class="text-xs font-semibold text-blue-600 hover:underline">Hari Ini</button>
-      </div>
-      
-      <div class="flex gap-2">
-        <input type="date" id="filter-tanggal" onchange="fetchJadwal()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900" />
-        <button onclick="showAllDates()" id="btn-semua-tanggal" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold whitespace-nowrap transition">
-          Semua Tgl
-        </button>
+    <!-- KONTROL NAVIGASI 7 HARI & FILTER DIVISI -->
+    <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="shiftWeek(-7)" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition" title="7 Hari Sebelumnya">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-slate-500">Mulai:</span>
+            <input type="date" id="start-date" onchange="fetchWeeklyJadwal()" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-none" />
+          </div>
+          <button onclick="shiftWeek(7)" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition" title="7 Hari Berikutnya">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="period-label" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+            8 Des - 14 Des 2026
+          </span>
+          <button onclick="setDefaultWeek()" class="text-xs font-semibold text-blue-600 hover:underline px-1">
+            Minggu Ini
+          </button>
+        </div>
       </div>
 
       <!-- Tab Filter Divisi -->
       <div class="flex gap-1.5 pt-1 overflow-x-auto no-scrollbar">
-        <button onclick="setDivisiFilter('ALL')" data-div="ALL" class="div-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">Semua</button>
+        <button onclick="setDivisiFilter('ALL')" data-div="ALL" class="div-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">Semua Divisi</button>
         <button onclick="setDivisiFilter('Bar & Server')" data-div="Bar & Server" class="div-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Bar & Server</button>
         <button onclick="setDivisiFilter('Kitchen')" data-div="Kitchen" class="div-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Kitchen</button>
       </div>
     </div>
 
-    <!-- FORM TAMBAH / EDIT JADWAL (Hanya Muncul Jika Admin Login) -->
-    <div id="admin-panel" class="hidden bg-amber-50/70 border border-amber-200 p-4 rounded-2xl shadow-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span id="form-title">Tambah Jadwal Baru</span>
-        </h2>
-        <button onclick="resetForm()" id="cancel-edit-btn" class="hidden text-xs text-slate-500 hover:text-slate-800 underline">Batal Edit</button>
+    <!-- RINGKASAN JUMLAH PERSONEL PER SHIFT & DIVISI (REKAP OTOMATIS) -->
+    <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/80 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="users" class="w-4 h-4 text-slate-700"></i>
+          <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Rekap Kekuatan Tim (Jumlah Orang)</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-500">Pilih Hari:</span>
+          <select id="summary-day-select" onchange="renderSummaryCards()" class="bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none"></select>
+        </div>
       </div>
 
-      <form id="jadwal-form" onsubmit="saveJadwal(event)" class="grid grid-cols-2 gap-2.5">
+      <!-- Grid Kartu Kelompok Shift -->
+      <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+    </div>
+
+    <!-- PANEL ADMIN TAMBAH / EDIT JADWAL -->
+    <div id="admin-panel" class="hidden bg-amber-50/90 border border-amber-300 p-4 rounded-2xl shadow-xs space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span id="form-title">Tambah / Ubah Jadwal</span>
+        </h2>
+        <button onclick="resetForm()" id="cancel-edit-btn" class="hidden text-xs text-slate-600 hover:text-slate-900 underline">Batal Edit</button>
+      </div>
+
+      <p class="text-[11px] text-amber-800">💡 Tips: Saat mode Admin aktif, Anda bisa langsung <b>klik kotak shift di dalam tabel</b> untuk mengubah jadwal dengan cepat!</p>
+
+      <form id="jadwal-form" onsubmit="saveJadwal(event)" class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
         <input type="hidden" id="edit-id" />
         
-        <div class="col-span-2 sm:col-span-1">
+        <div class="col-span-1 sm:col-span-1">
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal</label>
-          <input type="date" id="input-tanggal" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+          <input type="date" id="input-tanggal" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm" />
         </div>
 
-        <div class="col-span-2 sm:col-span-1">
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Karyawan</label>
-          <input type="text" id="input-nama" placeholder="Contoh: SEM" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+        <div class="col-span-1 sm:col-span-1">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama</label>
+          <input type="text" id="input-nama" placeholder="Contoh: SEM" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm" />
         </div>
 
-        <div>
+        <div class="col-span-1 sm:col-span-1">
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Divisi</label>
-          <select id="input-divisi" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
+          <select id="input-divisi" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm">
             <option value="Bar & Server">Bar & Server</option>
             <option value="Kitchen">Kitchen</option>
           </select>
         </div>
 
-        <div>
+        <div class="col-span-1 sm:col-span-1">
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Posisi</label>
-          <input type="text" id="input-posisi" placeholder="Contoh: BARISTA / KASIR" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+          <input type="text" id="input-posisi" placeholder="BARISTA / KASIR" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm" />
         </div>
 
-        <div>
+        <div class="col-span-1 sm:col-span-1">
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Shift</label>
-          <select id="input-shift" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
+          <select id="input-shift" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm">
             <option value="Pagi">PAGI</option>
             <option value="Middle">MIDDLE</option>
             <option value="Malam">MALAM</option>
@@ -113,41 +151,25 @@
           </select>
         </div>
 
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
-          <input type="text" id="input-catatan" placeholder="Misal: Tukar shift" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
-        </div>
-
-        <div class="col-span-2 pt-1">
-          <button type="submit" id="submit-btn" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm shadow transition flex items-center justify-center gap-2">
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>Simpan Jadwal</span>
+        <div class="col-span-1 sm:col-span-1 flex items-end gap-1.5">
+          <button type="submit" id="submit-btn" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs sm:text-sm shadow transition flex items-center justify-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>Simpan</span>
+          </button>
+          <button type="button" id="delete-btn" onclick="deleteCurrentEdit()" class="hidden p-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow transition" title="Hapus Jadwal Ini">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
       </form>
     </div>
 
-    <!-- DAFTAR JADWAL -->
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between px-1">
-        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider" id="list-header">Daftar Jadwal</h3>
-        <span class="text-xs text-slate-400" id="total-count">0 data</span>
-      </div>
-
-      <!-- Loading State -->
-      <div id="loading-state" class="text-center py-10 text-slate-400 text-sm">
-        Memuat jadwal dari server...
-      </div>
-
-      <!-- Empty State -->
-      <div id="empty-state" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center">
-        <p class="text-sm font-medium text-slate-600">Belum ada jadwal untuk tanggal/filter ini.</p>
-        <p class="text-xs text-slate-400 mt-1">Gunakan mode Admin untuk menambahkan jadwal baru.</p>
-      </div>
-
-      <!-- Container Kartu Jadwal -->
-      <div id="jadwal-list" class="space-y-2.5"></div>
+    <!-- LOADING STATE -->
+    <div id="loading-state" class="text-center py-12 text-slate-400 text-sm">
+      Memuat tabel jadwal 7 hari...
     </div>
+
+    <!-- TABEL JADWAL 7 HARI PER DIVISI -->
+    <div id="tables-container" class="space-y-5"></div>
 
   </main>
 
@@ -175,7 +197,7 @@
   <!-- SCRIPT APLIKASI -->
   <script>
     // ==========================================
-    // 1. KONFIGURASI SUPABASE (SUDAH TERHUBUNG)
+    // 1. KONFIGURASI SUPABASE
     // ==========================================
     const SUPABASE_URL = 'https://fehmejnxonzjifwrkcwy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_vegeIU54BT73R9BPn3wd2Q_JTvgMcEd';
@@ -186,46 +208,59 @@
     // State Aplikasi
     let isAdmin = false;
     let currentDivisi = 'ALL';
-    let filterByDate = true;
+    let weekDates = []; // Array berisi 7 tanggal string YYYY-MM-DD
+    let weeklyData = []; // Semua data jadwal dalam 7 hari tersebut
 
     // Inisialisasi saat halaman dimuat
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      setToday(false);
-      fetchJadwal();
+      setDefaultWeek(false);
+      fetchWeeklyJadwal();
       setupRealtimeSubscription();
     });
 
-    // Set Tanggal Hari Ini (Zona Waktu Lokal)
-    function setToday(reload = true) {
+    // Set periode 7 hari (Default: mulai hari ini atau 2026-12-08 jika berada di minggu tersebut)
+    function setDefaultWeek(reload = true) {
       const now = new Date();
       const offset = now.getTimezoneOffset();
       const localDate = new Date(now.getTime() - (offset * 60 * 1000));
-      const today = localDate.toISOString().split('T')[0];
+      const todayStr = localDate.toISOString().split('T')[0];
 
-      document.getElementById('filter-tanggal').value = today;
-      document.getElementById('input-tanggal').value = today;
-      filterByDate = true;
-      updateDateButtonUI();
-      if (reload) fetchJadwal();
-    }
-
-    function showAllDates() {
-      filterByDate = false;
-      document.getElementById('filter-tanggal').value = '';
-      updateDateButtonUI();
-      fetchJadwal();
-    }
-
-    function updateDateButtonUI() {
-      const btn = document.getElementById('btn-semua-tanggal');
-      if (!filterByDate) {
-        btn.classList.remove('bg-slate-100', 'text-slate-700');
-        btn.classList.add('bg-slate-900', 'text-white');
+      // Jika hari ini berada di rentang basis data awal (8-14 Des 2026), mulai dari 8 Des 2026 agar 1 minggu penuh terlihat rapi
+      if (todayStr >= '2026-12-08' && todayStr <= '2026-12-14') {
+        document.getElementById('start-date').value = '2026-12-08';
       } else {
-        btn.classList.add('bg-slate-100', 'text-slate-700');
-        btn.classList.remove('bg-slate-900', 'text-white');
+        document.getElementById('start-date').value = todayStr;
       }
+
+      document.getElementById('input-tanggal').value = todayStr;
+      if (reload) fetchWeeklyJadwal();
+    }
+
+    function shiftWeek(days) {
+      const startInput = document.getElementById('start-date');
+      const current = new Date(startInput.value + 'T00:00:00');
+      current.setDate(current.getDate() + days);
+      startInput.value = formatDateISO(current);
+      fetchWeeklyJadwal();
+    }
+
+    function generate7Days(startDateStr) {
+      const dates = [];
+      const start = new Date(startDateStr + 'T00:00:00');
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        dates.push(formatDateISO(d));
+      }
+      return dates;
+    }
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     // Filter Divisi
@@ -240,118 +275,243 @@
           btn.classList.remove('bg-slate-900', 'text-white');
         }
       });
-      fetchJadwal();
+      renderAllViews();
     }
 
     // ==========================================
-    // 2. AMBIL DATA & REALTIME LISTENER
+    // 2. AMBIL DATA 7 HARI & REALTIME LISTENER
     // ==========================================
-    async function fetchJadwal() {
-      const listEl = document.getElementById('jadwal-list');
-      const loadingEl = document.getElementById('loading-state');
-      const emptyEl = document.getElementById('empty-state');
-      const selectedDate = document.getElementById('filter-tanggal').value;
+    async function fetchWeeklyJadwal() {
+      const startDateStr = document.getElementById('start-date').value;
+      if (!startDateStr) return;
 
-      if (selectedDate) filterByDate = true;
-      updateDateButtonUI();
+      weekDates = generate7Days(startDateStr);
+      const endDateStr = weekDates[6];
 
-      let query = supabaseClient
+      // Update label periode
+      const startLabel = new Date(startDateStr + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      const endLabel = new Date(endDateStr + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      document.getElementById('period-label').textContent = `${startLabel} – ${endLabel}`;
+
+      // Isi dropdown pemilih hari di kotak rekap
+      populateSummaryDayDropdown();
+
+      const { data, error } = await supabaseClient
         .from('jadwal_shift')
         .select('*')
-        .order('tanggal', { ascending: true })
+        .gte('tanggal', startDateStr)
+        .lte('tanggal', endDateStr)
         .order('id', { ascending: true });
 
-      if (filterByDate && selectedDate) {
-        query = query.eq('tanggal', selectedDate);
-      }
-
-      if (currentDivisi !== 'ALL') {
-        query = query.eq('divisi', currentDivisi);
-      }
-
-      const { data, error } = await query;
-
-      loadingEl.classList.add('hidden');
+      document.getElementById('loading-state').classList.add('hidden');
 
       if (error) {
-        console.error('Error fetching:', error);
-        listEl.innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data: ${escapeHtml(error.message)}</div>`;
+        document.getElementById('tables-container').innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data: ${escapeHtml(error.message)}</div>`;
         return;
       }
 
-      document.getElementById('total-count').textContent = `${data.length} jadwal`;
-
-      if (data.length === 0) {
-        listEl.innerHTML = '';
-        emptyEl.classList.remove('hidden');
-        return;
-      }
-
-      emptyEl.classList.add('hidden');
-      renderJadwal(data);
+      weeklyData = data || [];
+      renderAllViews();
     }
 
-    // Berlangganan Perubahan Realtime dari Supabase
     function setupRealtimeSubscription() {
       supabaseClient
-        .channel('public:jadwal_shift')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'jadwal_shift' }, (payload) => {
-          console.log('Perubahan realtime diterima:', payload);
-          fetchJadwal();
+        .channel('public:jadwal_shift_weekly')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'jadwal_shift' }, () => {
+          fetchWeeklyJadwal();
         })
         .subscribe();
     }
 
-    // Render Kartu Jadwal ke Layar
-    function renderJadwal(data) {
-      const listEl = document.getElementById('jadwal-list');
-      listEl.innerHTML = data.map(item => {
-        const badgeStyle = getShiftBadge(item.shift);
-        const shiftLabel = item.shift === 'Libur' ? 'OFF' : item.shift.toUpperCase();
-        const formattedDate = formatTanggalIndo(item.tanggal);
-        const itemJson = JSON.stringify(item).replace(/'/g, "&#39;");
+    function renderAllViews() {
+      renderSummaryCards();
+      renderWeeklyTables();
+    }
+
+    // ==========================================
+    // 3. KARTU REKAP KELOMPOK SHIFT (BAR & KITCHEN)
+    // ==========================================
+    function populateSummaryDayDropdown() {
+      const select = document.getElementById('summary-day-select');
+      const prevVal = select.value;
+
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const todayStr = new Date(now.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+
+      select.innerHTML = weekDates.map(d => {
+        const label = new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
+        const isToday = d === todayStr ? ' (Hari Ini)' : '';
+        return `<option value="${d}">${label}${isToday}</option>`;
+      }).join('');
+
+      if (weekDates.includes(prevVal)) {
+        select.value = prevVal;
+      } else if (weekDates.includes(todayStr)) {
+        select.value = todayStr;
+      } else {
+        select.value = weekDates[0];
+      }
+    }
+
+    function renderSummaryCards() {
+      const selectedDay = document.getElementById('summary-day-select').value;
+      const dayRecords = weeklyData.filter(item => item.tanggal === selectedDay);
+
+      const shifts = [
+        { key: 'Pagi', label: 'SHIFT PAGI', color: 'border-emerald-200 bg-emerald-50/70', badge: 'bg-emerald-600 text-white' },
+        { key: 'Middle', label: 'SHIFT MIDDLE', color: 'border-amber-200 bg-amber-50/70', badge: 'bg-amber-500 text-white' },
+        { key: 'Malam', label: 'SHIFT MALAM', color: 'border-sky-200 bg-sky-50/70', badge: 'bg-sky-600 text-white' },
+        { key: 'Libur', label: 'OFF / LIBUR', color: 'border-rose-200 bg-rose-50/70', badge: 'bg-rose-500 text-white' }
+      ];
+
+      const container = document.getElementById('summary-cards');
+      container.innerHTML = shifts.map(s => {
+        const barCount = dayRecords.filter(r => r.shift === s.key && r.divisi === 'Bar & Server').length;
+        const kitchenCount = dayRecords.filter(r => r.shift === s.key && r.divisi === 'Kitchen').length;
+        const total = barCount + kitchenCount;
 
         return `
-          <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/80 flex items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-bold text-slate-900 text-sm">${escapeHtml(item.nama)}</span>
-                ${item.posisi ? `<span class="text-[11px] font-medium text-slate-500">(${escapeHtml(item.posisi)})</span>` : ''}
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${item.divisi === 'Kitchen' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
-                  ${escapeHtml(item.divisi)}
-                </span>
-              </div>
-              <div class="flex items-center gap-2 text-xs text-slate-500">
-                <span>📅 ${formattedDate}</span>
-                ${item.catatan ? `<span>• ${escapeHtml(item.catatan)}</span>` : ''}
-              </div>
+          <div class="p-3 rounded-xl border ${s.color} space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wide ${s.badge}">${s.label}</span>
+              <span class="text-sm font-extrabold text-slate-800">${total} org</span>
             </div>
-
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeStyle}">
-                ${escapeHtml(shiftLabel)}
-              </span>
-
-              ${isAdmin ? `
-                <div class="flex flex-col gap-1 pl-1 border-l border-slate-200">
-                  <button onclick='editItem(${itemJson})' class="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Edit">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                  </button>
-                  <button onclick="deleteItem(${item.id})" class="p-1 text-red-600 hover:bg-red-50 rounded" title="Hapus">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              ` : ''}
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60">
+              <span class="text-slate-600 font-medium">Bar & Server: <b class="text-slate-900">${barCount}</b></span>
+              <span class="text-slate-600 font-medium">Kitchen: <b class="text-slate-900">${kitchenCount}</b></span>
             </div>
           </div>
         `;
       }).join('');
-
-      lucide.createIcons();
     }
 
     // ==========================================
-    // 3. OPERASI CRUD ADMIN (TAMBAH, EDIT, HAPUS)
+    // 4. TABEL MATRIKS 7 HARI (SEPERTI FORMAT EXCEL)
+    // ==========================================
+    function renderWeeklyTables() {
+      const container = document.getElementById('tables-container');
+      const divisionsToShow = currentDivisi === 'ALL' ? ['Bar & Server', 'Kitchen'] : [currentDivisi];
+
+      container.innerHTML = divisionsToShow.map(divName => {
+        const divRecords = weeklyData.filter(r => r.divisi === divName);
+
+        // Kelompokkan unik berdasarkan Nama + Posisi
+        const employeeMap = new Map();
+        divRecords.forEach(r => {
+          const key = `${r.nama}__${r.posisi || ''}`;
+          if (!employeeMap.has(key)) {
+            employeeMap.set(key, {
+              nama: r.nama,
+              posisi: r.posisi || '-',
+              divisi: r.divisi,
+              schedules: {}
+            });
+          }
+          employeeMap.get(key).schedules[r.tanggal] = r;
+        });
+
+        const employees = Array.from(employeeMap.values());
+        const headerBg = divName === 'Bar & Server' ? 'bg-emerald-700' : 'bg-amber-600';
+
+        // Header Kolom 7 Hari
+        const dayHeaders = weekDates.map(d => {
+          const dt = new Date(d + 'T00:00:00');
+          const tgl = dt.getDate();
+          const hari = dt.toLocaleDateString('id-ID', { weekday: 'short' });
+          return `<th class="px-2 py-2.5 text-center font-bold text-[11px] border-l border-slate-700 min-w-[78px]">${tgl}/${hari}</th>`;
+        }).join('');
+
+        // Baris Karyawan
+        let rowsHtml = '';
+        if (employees.length === 0) {
+          rowsHtml = `<tr><td colspan="10" class="py-6 text-center text-xs text-slate-400">Belum ada data jadwal untuk divisi ${divName} pada minggu ini.</td></tr>`;
+        } else {
+          rowsHtml = employees.map((emp, idx) => {
+            const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+            const cells = weekDates.map(d => {
+              const item = emp.schedules[d];
+              if (!item) {
+                return `
+                  <td onclick="quickAddCell('${d}', '${escapeAttr(emp.nama)}', '${escapeAttr(emp.posisi)}', '${escapeAttr(emp.divisi)}')" 
+                      class="p-1.5 text-center border-l border-slate-200 text-[11px] text-slate-300 ${isAdmin ? 'cursor-pointer hover:bg-amber-50' : ''}">
+                    ${isAdmin ? '+ Isi' : '-'}
+                  </td>`;
+              }
+
+              const cellStyle = getCellShiftStyle(item.shift);
+              const shiftText = item.shift === 'Libur' ? 'OFF' : item.shift.toUpperCase();
+              const itemJson = JSON.stringify(item).replace(/'/g, "&#39;");
+
+              return `
+                <td onclick='${isAdmin ? `editItem(${itemJson})` : ''}' 
+                    class="p-1.5 text-center border-l border-slate-200 ${isAdmin ? 'cursor-pointer hover:opacity-80' : ''}">
+                  <div class="py-1 px-1.5 rounded-md font-bold text-[11px] tracking-wide shadow-2xs ${cellStyle}">
+                    ${escapeHtml(shiftText)}
+                  </div>
+                </td>`;
+            }).join('');
+
+            return `
+              <tr class="${rowBg} border-t border-slate-200">
+                <td class="px-2.5 py-2 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
+                <td class="sticky-col-name px-3 py-2 text-xs font-bold text-slate-900 border-l border-slate-200 whitespace-nowrap shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)]">
+                  ${escapeHtml(emp.nama)}
+                </td>
+                <td class="px-2.5 py-2 text-[11px] font-medium text-slate-500 border-l border-slate-200 whitespace-nowrap">
+                  ${escapeHtml(emp.posisi)}
+                </td>
+                ${cells}
+              </tr>`;
+          }).join('');
+        }
+
+        // Baris Rekap Bawah Tabel (Total Pagi, Middle, Malam per Hari)
+        const footerSummaryRows = ['Pagi', 'Middle', 'Malam'].map(shiftType => {
+          const countsPerDay = weekDates.map(d => {
+            const count = divRecords.filter(r => r.tanggal === d && r.shift === shiftType).length;
+            return `<td class="px-2 py-1.5 text-center text-[11px] font-bold text-slate-700 border-l border-slate-200">${count}</td>`;
+          }).join('');
+
+          return `
+            <tr class="bg-slate-100/90 border-t border-slate-200">
+              <td colspan="3" class="px-3 py-1.5 text-right text-[11px] font-bold text-slate-600">Total ${shiftType.toUpperCase()}:</td>
+              ${countsPerDay}
+            </tr>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+            <div class="${headerBg} text-white px-4 py-2.5 flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-extrabold tracking-wide uppercase">JADWAL ${escapeHtml(divName)}</h3>
+              <span class="text-[11px] font-medium opacity-90">${employees.length} Personel</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="bg-slate-800 text-white">
+                    <th class="px-2.5 py-2.5 text-center font-bold text-[11px] w-10">No</th>
+                    <th class="sticky-col-name bg-slate-800 px-3 py-2.5 font-bold text-[11px] border-l border-slate-700 min-w-[105px]">Nama</th>
+                    <th class="px-2.5 py-2.5 font-bold text-[11px] border-l border-slate-700 min-w-[115px]">Posisi</th>
+                    ${dayHeaders}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+                <tfoot>
+                  ${footerSummaryRows}
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 5. OPERASI CRUD ADMIN
     // ==========================================
     async function saveJadwal(e) {
       e.preventDefault();
@@ -359,7 +519,6 @@
 
       const btn = document.getElementById('submit-btn');
       btn.disabled = true;
-      btn.innerHTML = 'Menyimpan...';
 
       const id = document.getElementById('edit-id').value;
       const payload = {
@@ -367,8 +526,7 @@
         nama: document.getElementById('input-nama').value.trim().toUpperCase(),
         posisi: document.getElementById('input-posisi').value.trim(),
         divisi: document.getElementById('input-divisi').value,
-        shift: document.getElementById('input-shift').value,
-        catatan: document.getElementById('input-catatan').value.trim()
+        shift: document.getElementById('input-shift').value
       };
 
       let error;
@@ -379,40 +537,52 @@
       }
 
       btn.disabled = false;
-      btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Jadwal</span>`;
-      lucide.createIcons();
 
       if (error) {
         alert('Gagal menyimpan jadwal: ' + error.message);
       } else {
         resetForm();
-        fetchJadwal();
+        fetchWeeklyJadwal();
       }
     }
 
     function editItem(item) {
+      if (!isAdmin) return;
       document.getElementById('edit-id').value = item.id;
       document.getElementById('input-tanggal').value = item.tanggal;
       document.getElementById('input-nama').value = item.nama;
       document.getElementById('input-posisi').value = item.posisi || '';
       document.getElementById('input-divisi').value = item.divisi;
       document.getElementById('input-shift').value = item.shift;
-      document.getElementById('input-catatan').value = item.catatan || '';
 
-      document.getElementById('form-title').textContent = 'Edit Jadwal';
+      document.getElementById('form-title').textContent = `Edit Jadwal: ${item.nama}`;
       document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('delete-btn').classList.remove('hidden');
       document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' });
     }
 
-    async function deleteItem(id) {
+    function quickAddCell(tanggal, nama, posisi, divisi) {
       if (!isAdmin) return;
-      if (!confirm('Hapus jadwal ini?')) return;
+      resetForm();
+      document.getElementById('input-tanggal').value = tanggal;
+      document.getElementById('input-nama').value = nama;
+      document.getElementById('input-posisi').value = posisi === '-' ? '' : posisi;
+      document.getElementById('input-divisi').value = divisi;
+      document.getElementById('form-title').textContent = `Isi Jadwal: ${nama}`;
+      document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function deleteCurrentEdit() {
+      const id = document.getElementById('edit-id').value;
+      if (!isAdmin || !id) return;
+      if (!confirm('Hapus jadwal pada tanggal ini?')) return;
 
       const { error } = await supabaseClient.from('jadwal_shift').delete().eq('id', id);
       if (error) {
         alert('Gagal menghapus: ' + error.message);
       } else {
-        fetchJadwal();
+        resetForm();
+        fetchWeeklyJadwal();
       }
     }
 
@@ -420,13 +590,13 @@
       document.getElementById('edit-id').value = '';
       document.getElementById('input-nama').value = '';
       document.getElementById('input-posisi').value = '';
-      document.getElementById('input-catatan').value = '';
-      document.getElementById('form-title').textContent = 'Tambah Jadwal Baru';
+      document.getElementById('form-title').textContent = 'Tambah / Ubah Jadwal';
       document.getElementById('cancel-edit-btn').classList.add('hidden');
+      document.getElementById('delete-btn').classList.add('hidden');
     }
 
     // ==========================================
-    // 4. SISTEM PIN ADMIN & HELPER
+    // 6. SISTEM PIN ADMIN & HELPER
     // ==========================================
     function toggleAdminModal() {
       if (isAdmin) {
@@ -435,7 +605,7 @@
         document.getElementById('admin-text').textContent = 'Admin';
         document.getElementById('admin-icon').setAttribute('data-lucide', 'lock');
         lucide.createIcons();
-        fetchJadwal();
+        renderWeeklyTables();
       } else {
         document.getElementById('pin-modal').classList.remove('hidden');
         document.getElementById('pin-input').value = '';
@@ -457,30 +627,30 @@
         document.getElementById('admin-text').textContent = 'Keluar Admin';
         document.getElementById('admin-icon').setAttribute('data-lucide', 'unlock');
         lucide.createIcons();
-        fetchJadwal();
+        renderWeeklyTables();
       } else {
         document.getElementById('pin-error').classList.remove('hidden');
       }
     }
 
-    function getShiftBadge(shift) {
+    function getCellShiftStyle(shift) {
       switch (shift) {
-        case 'Pagi': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-        case 'Middle': return 'bg-amber-50 text-amber-700 border-amber-200';
-        case 'Malam': return 'bg-sky-50 text-sky-700 border-sky-200';
-        case 'Libur': return 'bg-rose-50 text-rose-700 border-rose-200';
-        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+        case 'Pagi': return 'bg-emerald-500 text-white';
+        case 'Middle': return 'bg-amber-500 text-white';
+        case 'Malam': return 'bg-sky-600 text-white';
+        case 'Libur': return 'bg-rose-500 text-white';
+        default: return 'bg-slate-200 text-slate-700';
       }
-    }
-
-    function formatTanggalIndo(dateStr) {
-      const options = { weekday: 'short', day: 'numeric', month: 'short' };
-      return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', options);
     }
 
     function escapeHtml(text) {
       if (!text) return '';
-      return text.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      return String(text).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+    }
+
+    function escapeAttr(text) {
+      if (!text) return '';
+      return String(text).replace(/'/g, "\'");
     }
   </script>
 </body>

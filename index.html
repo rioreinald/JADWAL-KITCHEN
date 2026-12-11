@@ -45,12 +45,6 @@
   <!-- KONTEN UTAMA -->
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- BANNER PERINGATAN JIKA PROJECT URL BELUM DIISI -->
-    <div id="url-warning" class="hidden bg-amber-50 border border-amber-300 p-3.5 rounded-2xl text-xs text-amber-900 space-y-1">
-      <p class="font-bold">⚠️ Project URL Supabase Belum Diisi</p>
-      <p>API Key sudah terpasang, silakan buka file <code class="bg-amber-100 px-1 rounded">index.html</code> dan isi variabel <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dengan Project URL dari dashboard Supabase Anda.</p>
-    </div>
-
     <!-- FILTER TANGGAL & DIVISI -->
     <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
       <div class="flex items-center justify-between gap-2">
@@ -181,16 +175,13 @@
   <!-- SCRIPT APLIKASI -->
   <script>
     // ==========================================
-    // 1. KONFIGURASI SUPABASE
+    // 1. KONFIGURASI SUPABASE (SUDAH TERHUBUNG)
     // ==========================================
-    const SUPABASE_URL = 'GANTI_DENGAN_PROJECT_URL_SUPABASE_ANDA';
+    const SUPABASE_URL = 'https://fehmejnxonzjifwrkcwy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_vegeIU54BT73R9BPn3wd2Q_JTvgMcEd';
     const ADMIN_PIN = 'palkon99';
 
-    let supabaseClient = null;
-    if (SUPABASE_URL.startsWith('http')) {
-      supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // State Aplikasi
     let isAdmin = false;
@@ -201,13 +192,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       setToday(false);
-
-      if (!supabaseClient) {
-        document.getElementById('url-warning').classList.remove('hidden');
-        document.getElementById('loading-state').classList.add('hidden');
-        return;
-      }
-
       fetchJadwal();
       setupRealtimeSubscription();
     });
@@ -223,14 +207,14 @@
       document.getElementById('input-tanggal').value = today;
       filterByDate = true;
       updateDateButtonUI();
-      if (reload && supabaseClient) fetchJadwal();
+      if (reload) fetchJadwal();
     }
 
     function showAllDates() {
       filterByDate = false;
       document.getElementById('filter-tanggal').value = '';
       updateDateButtonUI();
-      if (supabaseClient) fetchJadwal();
+      fetchJadwal();
     }
 
     function updateDateButtonUI() {
@@ -256,15 +240,13 @@
           btn.classList.remove('bg-slate-900', 'text-white');
         }
       });
-      if (supabaseClient) fetchJadwal();
+      fetchJadwal();
     }
 
     // ==========================================
     // 2. AMBIL DATA & REALTIME LISTENER
     // ==========================================
     async function fetchJadwal() {
-      if (!supabaseClient) return;
-
       const listEl = document.getElementById('jadwal-list');
       const loadingEl = document.getElementById('loading-state');
       const emptyEl = document.getElementById('empty-state');
@@ -293,7 +275,7 @@
 
       if (error) {
         console.error('Error fetching:', error);
-        listEl.innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data. Pastikan Project URL sudah benar dan skrip SQL sudah dijalankan.</div>`;
+        listEl.innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data: ${escapeHtml(error.message)}</div>`;
         return;
       }
 
@@ -311,7 +293,6 @@
 
     // Berlangganan Perubahan Realtime dari Supabase
     function setupRealtimeSubscription() {
-      if (!supabaseClient) return;
       supabaseClient
         .channel('public:jadwal_shift')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'jadwal_shift' }, (payload) => {
@@ -374,7 +355,7 @@
     // ==========================================
     async function saveJadwal(e) {
       e.preventDefault();
-      if (!isAdmin || !supabaseClient) return;
+      if (!isAdmin) return;
 
       const btn = document.getElementById('submit-btn');
       btn.disabled = true;
@@ -424,7 +405,7 @@
     }
 
     async function deleteItem(id) {
-      if (!isAdmin || !supabaseClient) return;
+      if (!isAdmin) return;
       if (!confirm('Hapus jadwal ini?')) return;
 
       const { error } = await supabaseClient.from('jadwal_shift').delete().eq('id', id);

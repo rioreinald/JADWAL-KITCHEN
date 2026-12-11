@@ -31,7 +31,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE
           </span>
         </div>
-        <p class="text-xs text-slate-400">Operasional Kitchen & Bar</p>
+        <p class="text-xs text-slate-400">Bar & Server • Kitchen</p>
       </div>
 
       <!-- Tombol Mode Admin -->
@@ -62,8 +62,8 @@
       <!-- Tab Filter Divisi -->
       <div class="flex gap-1.5 pt-1 overflow-x-auto no-scrollbar">
         <button onclick="setDivisiFilter('ALL')" data-div="ALL" class="div-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">Semua</button>
+        <button onclick="setDivisiFilter('Bar & Server')" data-div="Bar & Server" class="div-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Bar & Server</button>
         <button onclick="setDivisiFilter('Kitchen')" data-div="Kitchen" class="div-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Kitchen</button>
-        <button onclick="setDivisiFilter('Bar')" data-div="Bar" class="div-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Bar</button>
       </div>
     </div>
 
@@ -87,30 +87,35 @@
 
         <div class="col-span-2 sm:col-span-1">
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Karyawan</label>
-          <input type="text" id="input-nama" placeholder="Contoh: Budi" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+          <input type="text" id="input-nama" placeholder="Contoh: SEM" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
         </div>
 
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Divisi</label>
           <select id="input-divisi" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
+            <option value="Bar & Server">Bar & Server</option>
             <option value="Kitchen">Kitchen</option>
-            <option value="Bar">Bar</option>
           </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Posisi</label>
+          <input type="text" id="input-posisi" placeholder="Contoh: BARISTA / KASIR" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
         </div>
 
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Shift</label>
           <select id="input-shift" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-            <option value="Pagi">Shift Pagi</option>
-            <option value="Middle">Shift Middle</option>
-            <option value="Malam">Shift Malam</option>
-            <option value="Libur">Libur (OFF)</option>
+            <option value="Pagi">PAGI</option>
+            <option value="Middle">MIDDLE</option>
+            <option value="Malam">MALAM</option>
+            <option value="Libur">OFF (Libur)</option>
           </select>
         </div>
 
-        <div class="col-span-2">
+        <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
-          <input type="text" id="input-catatan" placeholder="Misal: 08:00 - 16:00 / Opening" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+          <input type="text" id="input-catatan" placeholder="Misal: Tukar shift" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
         </div>
 
         <div class="col-span-2 pt-1">
@@ -255,7 +260,7 @@
         .from('jadwal_shift')
         .select('*')
         .order('tanggal', { ascending: true })
-        .order('shift', { ascending: true });
+        .order('id', { ascending: true });
 
       if (filterByDate && selectedDate) {
         query = query.eq('tanggal', selectedDate);
@@ -271,7 +276,7 @@
 
       if (error) {
         console.error('Error fetching:', error);
-        listEl.innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data. Pastikan URL & Key Supabase sudah benar dan tabel SQL sudah dibuat.</div>`;
+        listEl.innerHTML = `<div class="p-4 bg-red-50 text-red-600 rounded-xl text-xs">Gagal memuat data. Pastikan URL & Key Supabase sudah benar dan skrip SQL sudah dijalankan.</div>`;
         return;
       }
 
@@ -303,15 +308,17 @@
       const listEl = document.getElementById('jadwal-list');
       listEl.innerHTML = data.map(item => {
         const badgeStyle = getShiftBadge(item.shift);
+        const shiftLabel = item.shift === 'Libur' ? 'OFF' : item.shift.toUpperCase();
         const formattedDate = formatTanggalIndo(item.tanggal);
         const itemJson = JSON.stringify(item).replace(/'/g, "&#39;");
 
         return `
           <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/80 flex items-center justify-between gap-3">
             <div class="space-y-1">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-bold text-slate-900 text-sm">${escapeHtml(item.nama)}</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${item.divisi === 'Kitchen' ? 'bg-orange-100 text-orange-700' : 'bg-purple-100 text-purple-700'}">
+                ${item.posisi ? `<span class="text-[11px] font-medium text-slate-500">(${escapeHtml(item.posisi)})</span>` : ''}
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${item.divisi === 'Kitchen' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
                   ${escapeHtml(item.divisi)}
                 </span>
               </div>
@@ -323,7 +330,7 @@
 
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeStyle}">
-                ${escapeHtml(item.shift)}
+                ${escapeHtml(shiftLabel)}
               </span>
 
               ${isAdmin ? `
@@ -358,7 +365,8 @@
       const id = document.getElementById('edit-id').value;
       const payload = {
         tanggal: document.getElementById('input-tanggal').value,
-        nama: document.getElementById('input-nama').value.trim(),
+        nama: document.getElementById('input-nama').value.trim().toUpperCase(),
+        posisi: document.getElementById('input-posisi').value.trim(),
         divisi: document.getElementById('input-divisi').value,
         shift: document.getElementById('input-shift').value,
         catatan: document.getElementById('input-catatan').value.trim()
@@ -387,6 +395,7 @@
       document.getElementById('edit-id').value = item.id;
       document.getElementById('input-tanggal').value = item.tanggal;
       document.getElementById('input-nama').value = item.nama;
+      document.getElementById('input-posisi').value = item.posisi || '';
       document.getElementById('input-divisi').value = item.divisi;
       document.getElementById('input-shift').value = item.shift;
       document.getElementById('input-catatan').value = item.catatan || '';
@@ -411,6 +420,7 @@
     function resetForm() {
       document.getElementById('edit-id').value = '';
       document.getElementById('input-nama').value = '';
+      document.getElementById('input-posisi').value = '';
       document.getElementById('input-catatan').value = '';
       document.getElementById('form-title').textContent = 'Tambah Jadwal Baru';
       document.getElementById('cancel-edit-btn').classList.add('hidden');
@@ -456,9 +466,9 @@
 
     function getShiftBadge(shift) {
       switch (shift) {
-        case 'Pagi': return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Pagi': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
         case 'Middle': return 'bg-amber-50 text-amber-700 border-amber-200';
-        case 'Malam': return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        case 'Malam': return 'bg-sky-50 text-sky-700 border-sky-200';
         case 'Libur': return 'bg-rose-50 text-rose-700 border-rose-200';
         default: return 'bg-slate-100 text-slate-700 border-slate-200';
       }

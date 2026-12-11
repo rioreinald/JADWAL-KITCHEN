@@ -242,7 +242,8 @@
           <!-- Aturan Perhitungan Informasi -->
           <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div class="flex flex-wrap items-center gap-3 font-medium text-slate-700">
-              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> <strong>Hari Kerja:</strong> Shift Pagi + Middle + Malam</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> <strong>Hari Kerja:</strong> Pagi + Middle + Malam + Lembur</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-600"></span> <strong>Lembur:</strong> +1 Hari Kerja & Bonus Rp 50.000 / kali</span>
               <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-orange-500"></span> <strong>Izin:</strong> Potongan Rp 50.000 / hari</span>
               <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-600"></span> <strong>Double:</strong> Potongan Rp 100.000 / hari</span>
             </div>
@@ -253,12 +254,12 @@
         <div id="monthly-all-export-wrapper" class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
           <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide">REKAPITULASI ABSENSI & POTONGAN BULANAN</h3>
+              <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide">REKAPITULASI ABSENSI, BONUS LEMBUR & POTONGAN BULANAN</h3>
               <p class="text-[11px] text-slate-300" id="monthly-all-subtitle">Periode: Desember 2026 • Semua Divisi</p>
             </div>
             <div class="text-right text-[10px] text-slate-300">
-              <p class="font-bold text-emerald-400">Hari Kerja = Pagi + Middle + Malam</p>
-              <p>Izin: -Rp 50.000 | Double: -Rp 100.000</p>
+              <p class="font-bold text-emerald-400">Hari Kerja = Pagi + Middle + Malam + Lembur</p>
+              <p>Lembur: +Rp 50.000 | Izin: -Rp 50.000 | Double: -Rp 100.000</p>
             </div>
           </div>
 
@@ -272,15 +273,17 @@
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-emerald-900/50">Pagi</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-amber-900/50">Middle</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-sky-900/50">Malam</th>
+                  <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-teal-900/60">Lembur</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-emerald-800 font-extrabold">Hari Kerja</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-rose-900/40">Off</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-orange-900/40">Izin</th>
                   <th class="px-2 py-2.5 text-center border-l border-slate-700 bg-purple-900/40">Double</th>
+                  <th class="px-3 py-2.5 text-right border-l border-slate-700 bg-teal-950 font-extrabold min-w-[110px]">Bonus Lembur</th>
                   <th class="px-3 py-2.5 text-right border-l border-slate-700 bg-red-950 font-extrabold min-w-[115px]">Total Potongan</th>
                 </tr>
               </thead>
               <tbody id="monthly-all-tbody" class="divide-y divide-slate-200">
-                <tr><td colspan="11" class="py-6 text-center text-slate-400">Memuat data rekap bulanan...</td></tr>
+                <tr><td colspan="13" class="py-6 text-center text-slate-400">Memuat data rekap bulanan...</td></tr>
               </tbody>
               <tfoot id="monthly-all-tfoot"></tfoot>
             </table>
@@ -402,15 +405,17 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_vegeIU54BT73R9BPn3wd2Q_JTvgMcEd';
     const ADMIN_PIN = 'palkon99';
 
-    // Tarif potongan sesuai aturan
+    // Tarif potongan & bonus sesuai aturan
     const POTONGAN_IZIN = 50000;
     const POTONGAN_DOUBLE = 100000;
+    const BONUS_LEMBUR = 50000;
 
-    // Pilihan shift tetap lengkap di tabel & editor (termasuk Double dan Izin)
+    // Pilihan shift tetap lengkap di tabel & editor (termasuk Double, Izin, dan Lembur)
     const SHIFT_OPTIONS = [
       { value: 'Pagi', label: 'PAGI' },
       { value: 'Middle', label: 'MIDDLE' },
       { value: 'Malam', label: 'MALAM' },
+      { value: 'Lembur', label: 'LEMBUR' },
       { value: 'Double', label: 'DOUBLE' },
       { value: 'Izin', label: 'IZIN' },
       { value: 'Libur', label: 'OFF' }
@@ -1200,7 +1205,7 @@
 
       const { startDate, endDate } = getMonthRange(monthVal);
       const tbody = document.getElementById('monthly-all-tbody');
-      tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400">Mengambil data bulan ${monthVal} dari server...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400">Mengambil data bulan ${monthVal} dari server...</td></tr>`;
 
       const { data, error } = await supabaseClient
         .from('jadwal_shift')
@@ -1210,7 +1215,7 @@
         .order('tanggal', { ascending: true });
 
       if (error) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-red-600">Gagal memuat data bulanan: ${escapeHtml(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-red-600">Gagal memuat data bulanan: ${escapeHtml(error.message)}</td></tr>`;
         return;
       }
 
@@ -1243,6 +1248,7 @@
             pagi: 0,
             middle: 0,
             malam: 0,
+            lembur: 0,
             libur: 0,
             izin: 0,
             doubleShift: 0,
@@ -1256,6 +1262,7 @@
         if (r.shift === 'Pagi') emp.pagi++;
         else if (r.shift === 'Middle') emp.middle++;
         else if (r.shift === 'Malam') emp.malam++;
+        else if (r.shift === 'Lembur') emp.lembur++;
         else if (r.shift === 'Libur') emp.libur++;
         else if (r.shift === 'Izin') emp.izin++;
         else if (r.shift === 'Double') emp.doubleShift++;
@@ -1271,20 +1278,23 @@
       const tfoot = document.getElementById('monthly-all-tfoot');
 
       if (monthlySummaryList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">Tidak ada data jadwal pada bulan ${monthLabel} untuk filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-xs text-slate-400">Tidak ada data jadwal pada bulan ${monthLabel} untuk filter ini.</td></tr>`;
         tfoot.innerHTML = '';
       } else {
-        let sumPagi = 0, sumMiddle = 0, sumMalam = 0, sumHariKerja = 0, sumLibur = 0, sumIzin = 0, sumDouble = 0, sumPotongan = 0;
+        let sumPagi = 0, sumMiddle = 0, sumMalam = 0, sumLembur = 0, sumHariKerja = 0, sumLibur = 0, sumIzin = 0, sumDouble = 0, sumBonusLembur = 0, sumPotongan = 0;
 
         tbody.innerHTML = monthlySummaryList.map((emp, idx) => {
-          // Hari kerja HANYA dihitung dari shift Pagi, Middle, dan Malam
-          const hariKerja = emp.pagi + emp.middle + emp.malam;
+          // Hari kerja dihitung dari Pagi + Middle + Malam + Lembur (Lembur = +1 hari kerja)
+          const hariKerja = emp.pagi + emp.middle + emp.malam + emp.lembur;
+          // Bonus Lembur: Rp 50.000 per 1 kali lembur
+          const bonusLembur = emp.lembur * BONUS_LEMBUR;
           // Potongan: Izin = 50.000, Double = 100.000
           const potIzin = emp.izin * POTONGAN_IZIN;
           const potDouble = emp.doubleShift * POTONGAN_DOUBLE;
           const totalPotongan = potIzin + potDouble;
 
           emp.hariKerja = hariKerja;
+          emp.bonusLembur = bonusLembur;
           emp.potIzin = potIzin;
           emp.potDouble = potDouble;
           emp.totalPotongan = totalPotongan;
@@ -1292,10 +1302,12 @@
           sumPagi += emp.pagi;
           sumMiddle += emp.middle;
           sumMalam += emp.malam;
+          sumLembur += emp.lembur;
           sumHariKerja += hariKerja;
           sumLibur += emp.libur;
           sumIzin += emp.izin;
           sumDouble += emp.doubleShift;
+          sumBonusLembur += bonusLembur;
           sumPotongan += totalPotongan;
 
           const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
@@ -1314,10 +1326,14 @@
               <td class="px-2 py-2 text-center font-bold text-emerald-700 border-l border-slate-200">${emp.pagi}</td>
               <td class="px-2 py-2 text-center font-bold text-amber-700 border-l border-slate-200">${emp.middle}</td>
               <td class="px-2 py-2 text-center font-bold text-sky-700 border-l border-slate-200">${emp.malam}</td>
+              <td class="px-2 py-2 text-center font-extrabold text-teal-700 bg-teal-50/70 border-l border-slate-200">${emp.lembur}</td>
               <td class="px-2 py-2 text-center font-extrabold text-emerald-950 bg-emerald-50 border-l border-slate-200">${hariKerja} hr</td>
               <td class="px-2 py-2 text-center font-semibold text-rose-600 border-l border-slate-200">${emp.libur}</td>
               <td class="px-2 py-2 text-center font-bold text-orange-600 border-l border-slate-200">${emp.izin}</td>
               <td class="px-2 py-2 text-center font-bold text-purple-700 border-l border-slate-200">${emp.doubleShift}</td>
+              <td class="px-3 py-2 text-right font-extrabold ${bonusLembur > 0 ? 'text-teal-700 bg-teal-50/70' : 'text-slate-500'} border-l border-slate-200 whitespace-nowrap">
+                ${formatRupiah(bonusLembur)}
+              </td>
               <td class="px-3 py-2 text-right font-extrabold ${totalPotongan > 0 ? 'text-red-700 bg-red-50/70' : 'text-slate-500'} border-l border-slate-200 whitespace-nowrap">
                 ${formatRupiah(totalPotongan)}
               </td>
@@ -1331,10 +1347,12 @@
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumPagi}</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumMiddle}</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumMalam}</td>
+            <td class="px-2 py-2.5 text-center border-l border-slate-700 bg-teal-800 font-extrabold">${sumLembur}</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700 bg-emerald-700 font-extrabold">${sumHariKerja} hr</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumLibur}</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumIzin}</td>
             <td class="px-2 py-2.5 text-center border-l border-slate-700">${sumDouble}</td>
+            <td class="px-3 py-2.5 text-right border-l border-slate-700 bg-teal-700 font-extrabold whitespace-nowrap">${formatRupiah(sumBonusLembur)}</td>
             <td class="px-3 py-2.5 text-right border-l border-slate-700 bg-red-700 font-extrabold whitespace-nowrap">${formatRupiah(sumPotongan)}</td>
           </tr>
         `;
@@ -1366,7 +1384,8 @@
         return;
       }
 
-      const hariKerja = emp.pagi + emp.middle + emp.malam;
+      const hariKerja = emp.pagi + emp.middle + emp.malam + emp.lembur;
+      const bonusLembur = emp.lembur * BONUS_LEMBUR;
       const potIzin = emp.izin * POTONGAN_IZIN;
       const potDouble = emp.doubleShift * POTONGAN_DOUBLE;
       const totalPotongan = potIzin + potDouble;
@@ -1406,11 +1425,17 @@
           </div>
 
           <!-- Ringkasan Angka Utama -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
               <span class="text-[10px] font-extrabold uppercase text-emerald-800">Total Hari Kerja</span>
               <p class="text-xl font-extrabold text-emerald-950 mt-0.5">${hariKerja} <span class="text-xs font-bold">Hari</span></p>
-              <p class="text-[10px] text-emerald-700 mt-0.5">Pagi (${emp.pagi}) + Middle (${emp.middle}) + Malam (${emp.malam})</p>
+              <p class="text-[10px] text-emerald-700 mt-0.5">Pagi (${emp.pagi}) + Middle (${emp.middle}) + Malam (${emp.malam}) + Lembur (${emp.lembur})</p>
+            </div>
+
+            <div class="bg-teal-50 border border-teal-200 p-3 rounded-xl">
+              <span class="text-[10px] font-extrabold uppercase text-teal-800">Bonus Lembur (Rp 50rb)</span>
+              <p class="text-lg sm:text-xl font-extrabold text-teal-900 mt-0.5">${formatRupiah(bonusLembur)}</p>
+              <p class="text-[10px] text-teal-700 mt-0.5">Lembur: ${emp.lembur} kali (+${emp.lembur} hr kerja)</p>
             </div>
 
             <div class="bg-orange-50 border border-orange-200 p-3 rounded-xl">
@@ -1425,7 +1450,7 @@
               <p class="text-[11px] font-bold text-purple-700 mt-0.5">- ${formatRupiah(potDouble)}</p>
             </div>
 
-            <div class="bg-red-50 border border-red-300 p-3 rounded-xl">
+            <div class="bg-red-50 border border-red-300 p-3 rounded-xl col-span-2 sm:col-span-1">
               <span class="text-[10px] font-extrabold uppercase text-red-800">Total Potongan</span>
               <p class="text-lg sm:text-xl font-extrabold text-red-700 mt-0.5">${formatRupiah(totalPotongan)}</p>
               <p class="text-[10px] text-red-600 mt-0.5">Off / Libur: ${emp.libur} hari</p>
@@ -1682,6 +1707,7 @@
         case 'Pagi': return 'bg-emerald-500 text-white';
         case 'Middle': return 'bg-amber-500 text-white';
         case 'Malam': return 'bg-sky-600 text-white';
+        case 'Lembur': return 'bg-teal-600 text-white';
         case 'Double': return 'bg-purple-600 text-white';
         case 'Izin': return 'bg-orange-500 text-white';
         case 'Libur': return 'bg-rose-500 text-white';

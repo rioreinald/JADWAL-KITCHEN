@@ -190,7 +190,7 @@
       </div>
     </div>
 
-    <!-- RINGKASAN KEKUATAN TIM PER SHIFT, DIVISI, & DAFTAR NAMA -->
+    <!-- RINGKASAN KEKUATAN TIM (SOROTAN: PAGI, MIDDLE, MALAM, OFF) -->
     <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
@@ -203,7 +203,7 @@
         </div>
       </div>
 
-      <div id="summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="summary-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
 
     <!-- LOADING STATE -->
@@ -266,6 +266,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_vegeIU54BT73R9BPn3wd2Q_JTvgMcEd';
     const ADMIN_PIN = 'palkon99';
 
+    // Pilihan shift tetap lengkap di tabel & editor (termasuk Double dan Izin)
     const SHIFT_OPTIONS = [
       { value: 'Pagi', label: 'PAGI' },
       { value: 'Middle', label: 'MIDDLE' },
@@ -277,12 +278,11 @@
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // State Aplikasi
     let isAdmin = false;
     let currentDivisi = 'ALL';
     let weekDates = [];
     let weeklyData = [];
-    let batchRows = []; // Menyimpan seluruh baris editor (Bar & Server dan Kitchen)
+    let batchRows = [];
 
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -405,7 +405,7 @@
     }
 
     // ==========================================
-    // 3. KARTU REKAP KELOMPOK SHIFT + DIVISI + NAMA PERSONEL
+    // 3. KARTU REKAP KEKUATAN TIM (SOROTAN 4 KATEGORI UTAMA)
     // ==========================================
     function populateSummaryDayDropdown() {
       const select = document.getElementById('summary-day-select');
@@ -434,12 +434,11 @@
       const selectedDay = document.getElementById('summary-day-select').value;
       const dayRecords = weeklyData.filter(item => item.tanggal === selectedDay);
 
+      // Hanya tampilkan 4 sorotan utama: Pagi, Middle, Malam, dan Off/Libur
       const shifts = [
         { key: 'Pagi', label: 'SHIFT PAGI', cardBg: 'border-emerald-200 bg-emerald-50/50', badge: 'bg-emerald-600 text-white' },
         { key: 'Middle', label: 'SHIFT MIDDLE', cardBg: 'border-amber-200 bg-amber-50/50', badge: 'bg-amber-500 text-white' },
         { key: 'Malam', label: 'SHIFT MALAM', cardBg: 'border-sky-200 bg-sky-50/50', badge: 'bg-sky-600 text-white' },
-        { key: 'Double', label: 'SHIFT DOUBLE', cardBg: 'border-purple-200 bg-purple-50/50', badge: 'bg-purple-600 text-white' },
-        { key: 'Izin', label: 'IZIN', cardBg: 'border-orange-200 bg-orange-50/50', badge: 'bg-orange-500 text-white' },
         { key: 'Libur', label: 'OFF / LIBUR', cardBg: 'border-rose-200 bg-rose-50/50', badge: 'bg-rose-500 text-white' }
       ];
 
@@ -668,7 +667,6 @@
       }
     }
 
-    // Otomatis tarik data tersimpan dari Supabase saat tanggal di Panel Admin dipilih
     async function loadBatchFromServer() {
       const startStr = document.getElementById('batch-start-date').value;
       if (!startStr) return;
@@ -695,7 +693,6 @@
       }
 
       if (data && data.length > 0) {
-        // Mode EDIT: Susun data tersimpan ke matriks 7 hari
         const empMap = new Map();
         data.forEach(r => {
           const key = `${r.nama}__${r.divisi}`;
@@ -717,7 +714,6 @@
         statusBadge.textContent = `Mode Edit (${batchRows.length} data tersimpan)`;
         statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
       } else {
-        // Mode BUAT BARU: Belum ada jadwal pada tanggal tersebut, salin daftar nama tim dari minggu yang sedang dilihat
         statusBadge.textContent = 'Jadwal Baru (Belum ada data di tanggal ini)';
         statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
         copyRosterForNewSchedule(true);
@@ -727,7 +723,6 @@
       renderBatchDividedTables();
     }
 
-    // Salin daftar nama & posisi tim aktif untuk membuat jadwal 7 hari baru
     function copyRosterForNewSchedule(silent = false) {
       const uniqueEmps = new Map();
       weeklyData.forEach(r => {
@@ -789,7 +784,6 @@
       const bodyEl = document.getElementById(bodyId);
       const countEl = document.getElementById(countId);
 
-      // Filter baris milik divisi ini sambil mempertahankan indeks aslinya di batchRows
       const divRowsWithIndex = batchRows
         .map((row, idx) => ({ row, idx }))
         .filter(item => item.row.divisi === divisiName);
@@ -884,7 +878,6 @@
       btn.disabled = true;
       btn.innerHTML = 'Menyimpan ke server...';
 
-      // Hapus data lama pada rentang 7 hari yang dipilih, lalu simpan versi terbaru
       const { error: delError } = await supabaseClient
         .from('jadwal_shift')
         .delete()
